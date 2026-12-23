@@ -32,21 +32,27 @@
 ## 安装
 
 ```bash
-# 直接从 GitHub 装（推荐）
+# A. 走 git（需要到 github.com:443 的 git-over-HTTPS 通道可用）
 dsh plugin --profile desktop add github:DSM93721/dsh-superop
 
-# 或本地克隆后装
-git clone https://github.com/DSM93721/dsh-superop.git
-dsh plugin --profile desktop add ./dsh-superop
+# B. 没有 git 通道？（本机实测：git 连 github.com:443 连接失败，但 api / raw / codeload 均可达）
+#    下载压缩包后从目录安装：
+curl -L -o sop.tgz https://codeload.github.com/DSM93721/dsh-superop/tar.gz/refs/heads/main
+tar -xzf sop.tgz            # 解出 dsh-superop-main/
+dsh plugin --profile desktop add /绝对路径/dsh-superop-main
 
-# 再装「证伪循环」agent 预设（可选，但这才是我们跑的那套模式）
-dsh plugin --profile desktop add ./dsh-superop/presets/falsify-loop
+# C. 再装「证伪循环」agent 预设（可选，但这才是我们跑的那套模式）
+dsh plugin --profile desktop add /绝对路径/dsh-superop-main/presets/falsify-loop
 ```
+
+Windows：用 `Invoke-WebRequest -Uri … -OutFile sop.tgz` 下载、`tar -xzf sop.tgz` 解压（Win10+ 自带 tar）；
+传给 `dsh plugin add` 的路径必须是**绝对路径**。实测本机 `git ls-remote https://github.com/DSM93721/dsh-superop.git`
+返回 `Failed to connect to github.com:443`，所以路径 B 是本环境的可靠安装法。
 
 手工等价：在 profile 的 `package.json` 里加
 
 ```jsonc
-"dependencies": { "@dsm93721/dsh-superop": "github:DSM93721/dsh-superop" },
+"dependencies": { "@dsm93721/dsh-superop": "link:C:/绝对路径/dsh-superop-main" },
 "dsh": { "profile": { "bundles": ["@dsm93721/dsh-superop"] } }
 ```
 

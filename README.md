@@ -34,21 +34,31 @@ Measured effect on a 27-item battery (same model, `qwen4-max`):
 ## Install
 
 ```bash
-# from GitHub (recommended)
+# A. from GitHub via git (needs git-over-HTTPS to github.com:443)
 dsh plugin --profile desktop add github:DSM93721/dsh-superop
 
-# or from a local clone
-git clone https://github.com/DSM93721/dsh-superop.git
-dsh plugin --profile desktop add ./dsh-superop
+# B. no git transport? (measured here: `git ls-remote https://github.com/DSM93721/
+#    dsh-superop.git` → "Failed to connect to github.com:443", yet api.github.com,
+#    raw.githubusercontent.com and codeload.github.com all return 200) — use the archive:
+curl -L -o sop.tgz https://codeload.github.com/DSM93721/dsh-superop/tar.gz/refs/heads/main
+tar -xzf sop.tgz            # -> dsh-superop-main/
+dsh plugin --profile desktop add /absolute/path/to/dsh-superop-main
 
-# then mount the falsification-loop agent preset too (optional but this is "the mode")
-dsh plugin --profile desktop add ./dsh-superop/presets/falsify-loop
+# C. optional agent preset (the loop mode itself)
+dsh plugin --profile desktop add /absolute/path/to/dsh-superop-main/presets/falsify-loop
+
+# D. no `dsh plugin` CLI? edit your profile package.json by hand:
+git clone https://github.com/DSM93721/dsh-superop.git
+dsh plugin --profile desktop add ./dsh-superop   # or see the jsonc below
 ```
+
+Windows note: use PowerShell's `Invoke-WebRequest -Uri ... -OutFile sop.tgz` and `tar -xzf sop.tgz`
+(tar ships with Windows 10+). Paths passed to `dsh plugin add` must be **absolute**.
 
 Prefer the CLI? Manual equivalent: add to your profile `package.json`
 
 ```jsonc
-"dependencies": { "@dsm93721/dsh-superop": "github:DSM93721/dsh-superop" },
+"dependencies": { "@dsm93721/dsh-superop": "link:C:/abs/path/to/dsh-superop-main" },
 "dsh": { "profile": { "bundles": ["@dsm93721/dsh-superop"] } }
 ```
 
