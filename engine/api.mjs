@@ -79,13 +79,22 @@ function intop(a) {
     default: throw new Error('unknown int op: ' + o + ' (gcd|lcm|mod|fact|comb|perm|pow|base|frombase)');
   }
 }
-function dateop(a) {
-  let d = new Date(a.iso || a.date || Date.now());
+const DATE_KEYS = ['iso', 'add', 'tz', 'locale', 'diff'];
+// 严格化（H80）：以前 {date,days} 这类写错参数名的调用会静默返回「未偏移的起始日期」，
+// 模型拿到一个看起来合理的假答案继续推——比报错坏得多。现在缺 iso / 未知键 / 单位不认一律抛错。
+function dateop(a = {}) {
+  const unknown = Object.keys(a).filter((k) => !DATE_KEYS.includes(k));
+  if (unknown.length) throw new Error('math:date 未知参数: ' + unknown.join(',') + '；接受 iso(必填)、add:"45 d"、tz、locale、diff。偏移请写 add:"45 d"，不要写 days/date/op');
+  if (a.iso === undefined || a.iso === null || a.iso === '') throw new Error('math:date 缺 iso（必填，如 "2026-01-31"）；不填不会退回当前时间');
+  let d = new Date(a.iso);
   if (isNaN(+d)) throw new Error('bad date: ' + a.iso);
-  if (a.add) {
+  if (a.add !== undefined && a.add !== null && a.add !== '') {
     const m = /^([+-]?\d+(?:\.\d+)?)\s*([A-Za-z]+)$/.exec(String(a.add).trim());
-    if (!m) throw new Error('bad add spec, want e.g. "90 d"');
-    d = new Date(+d + Number(M.unit(m[1], m[2], 's').value) * 1000);
+    if (!m) throw new Error('bad add spec: ' + JSON.stringify(String(a.add)) + '，应为 "<数> <单位>"，如 "45 d" / "-2 wk" / "90 s"');
+    let secs;
+    try { secs = Number(M.unit(m[1], m[2], 's').value); }
+    catch { throw new Error('math:date add 单位不认: ' + m[2] + '（可用 s/ms/min/h/d/wk；days/weeks/hours/minutes 等长写也收）'); }
+    d = new Date(+d + secs * 1000);
   }
   const out = { utc: d.toISOString(), ms: +d };
   if (a.tz) out.local = new Intl.DateTimeFormat(a.locale || 'en-GB', { timeZone: a.tz, dateStyle: 'full', timeStyle: 'long' }).format(d);
@@ -116,8 +125,8 @@ export const HELP = [
   'math:eval{expr,dp} 任意精度：+ - * / ^ ! ( ) sqrt cbrt ln log log2 exp sin cos tan abs floor ceil pi',
   'math:stats{xs[],dp} n mean median min max sum variance stdev p25 p75',
   'math:unit{qty,from,to} 单位换算  math:int{op:gcd|lcm|mod|fact|comb|perm|pow|base|frombase,a,b,base}',
-  'math:hash{algo,data}  math:date{iso,add,tz,diff}',
-  'logic:check{given[],assert,steps[{from[],to}]} → VALID/INVALID+反例｜前提矛盾｜冗余前提｜逐步审计',
+  'math:hash{algo,data}  math:date{iso(必填),add:"45 d",tz,locale,diff}（偏移只认 add，写 days/date/op 会报错；days/weeks 长写可用）  math:int{op:mod} 取余（expr 里无 % 且无 min/max 函数）',
+  'logic:check{given[],assert,steps[{from[],to}]} → VALID/INVALID+反例｜前提矛盾｜冗余前提｜逐步审计；steps[].from 认 0 基下标/"given[i]"/前提原文(连接词写法无关)/前一步 to；只吃命题公式，须先把句子符号化（不接受自然语言与 forall/存在 量词）',
   'logic:table{given[],assert} ≤8 变量真值表',
   'cite:check{claims[],source{text|path}} → SUPPORTED/WEAK/UNSUPPORTED/CONTRADICTED+行号+缺失数字（抗幻觉对账）',
   'mem:op{op:put|get|search|list|slice,...} 外置记忆与稳定文件切片(带 hash)',
@@ -171,6 +180,21 @@ export const TESTS = [
   ['logic-redundant', () => run('logic:check', { given: ['A', 'A->B', 'B'] }).verdicts.some((v) => v.startsWith('REDUNDANT'))],
   ['logic-cjk', () => eq(run('logic:check', { given: ['雨->地湿', '雨'], assert: '地湿' }).entail, 'VALID')],
   ['logic-steps', () => eq(run('logic:check', { given: ['P', 'P->Q'], steps: [{ from: [0, 1], to: 'Q' }, { from: [1], to: 'P' }] }).unsound.join(','), '1')],
+  ['logic-steps-formula', () => { const r = run('logic:check', { given: ['A->B', 'B'], assert: 'A', steps: [{ from: ['A->B', 'B'], to: 'A' }] }); return r.steps[0].ok === false && r.unsound.join(',') === '0' && r.steps[0].used.premises.join(',') === '0,1'; }],
+  ['logic-steps-1based', () => { const r = run('logic:check', { given: ['A', 'A->B'], assert: 'B', steps: [{ from: ['1', '2'], to: 'B' }] }); return r.steps[0].ok === true && r.steps[0].used.premises.slice().sort((x, y) => x - y).join(',') === '0,1' && /1 基/.test(r.steps[0].note || ''); }],
+  ['logic-steps-arrowfree', () => { const r = run('logic:check', { given: ['p→q', 'q'], assert: 'p', steps: [{ from: ['p -> q', 'q'], to: 'p' }] }); return r.steps[0].ok === false && r.steps[0].used.premises.join(',') === '0,1'; }],
+  ['logic-steps-chain', () => { const r = run('logic:check', { given: ['A', 'A->B', 'B->C'], steps: [{ from: ['A', 'A->B'], to: 'B' }, { from: ['B', 'B->C'], to: 'C' }, { from: ['C'], to: 'A' }] }); return r.steps[0].ok && r.steps[1].ok && r.steps[1].used.steps.join(',') === '0' && r.steps[2].ok === false && r.unsound.join(',') === '2'; }],
+  ['logic-steps-unsound-note', () => { const r = run('logic:check', { given: ['A->B', 'B'], steps: [{ from: ['A->B', 'B'], to: 'A' }, { from: ['A'], to: 'B' }] }); return r.steps[1].ok === false && /unsound/.test(r.steps[1].note || ''); }],
+  ['logic-steps-label', () => { const r = run('logic:check', { given: ['A', 'A->B'], steps: [{ from: ['given[0]', 'given[1]'], to: 'B' }] }); return r.steps[0].ok === true; }],
+  ['err-steps-unknown', () => throws(() => run('logic:check', { given: ['A', 'B'], steps: [{ from: ['zzz'], to: 'A' }] }))],
+  ['err-steps-ambigbase', () => { try { run('logic:check', { given: ['A', 'B'], steps: [{ from: [0, 2], to: 'A' }] }); return false; } catch (e) { return /steps\[\]\.from 接受/.test(String(e.message)) && /当前前提/.test(String(e.message)); } }],
+  ['date-strict-unknownkeys', () => throws(() => run('math:date', { date: '2026-01-31', days: 45 }))],
+  ['date-strict-noiso', () => throws(() => run('math:date', { add: '1 d' }))],
+  ['date-alias-days', () => eq(run('math:date', { iso: '2026-01-31', add: '45 days' }).utc.slice(0, 10), '2026-03-17')],
+  ['date-alias-wk', () => eq(run('math:date', { iso: '2026-01-31', add: '2 w' }).utc.slice(0, 10), '2026-02-14')],
+  ['date-badunit', () => throws(() => run('math:date', { iso: '2026-01-31', add: '5 kg' }))],
+  ['unit-alias-miles', () => eq(run('math:unit', { qty: 1609, from: 'miles', to: 'm' }).value, '2589434.496')],
+  ['unit-crossfamily-msg', () => { try { run('math:unit', { qty: 1, from: 'd', to: 'm' }); return false; } catch (e) { return /不同量纲/.test(String(e.message)); } }],
   ['cite-supported', () => { const r = run('cite:check', { claims: ['锚词命中只测术语一致，测不出命题保留'], source: { path: REF } }); return r.claims[0].verdict === 'SUPPORTED'; }],
   ['cite-lying-number', () => run('cite:check', { claims: ['base.txt 共 357 字，dense 压缩到 12 字，杠杆序 -91%'], source: { path: REF } }).claims[0].verdict.startsWith('UNSUPPORTED')],
   ['cite-superlative-lie', () => run('cite:check', { claims: ['最大整数是 50'], source: { text: 'selftest 50/50；descChars=1059；mismatch=0' } }).claims[0].verdict === 'CONTRADICTED:superlative-max'],

@@ -63,6 +63,9 @@ export function evalAST(ast, env) {
   }
 }
 const show = (env) => [...env.entries()].map(([k, v]) => k + '=' + (v ? 'T' : 'F')).join(' ');
+// 前提/结论的身份比较一律走 AST 规范串，故连接词写法（-> / → / =>）与空白不影响匹配
+const canon = (ast) => JSON.stringify(ast);
+const fmtPremises = (given) => given.map((g, i) => i + '=' + JSON.stringify(String(g))).join(' ');
 function entailed(premAst, goalAst, atomsList, limit = 22) {
   const n = atomsList.length;
   if (n > 16) throw new Error('atom explosion: ' + n + ' atoms (>16)');
@@ -84,7 +87,6 @@ export function check({ given = [], assert: goal, steps = null, maxAtoms = 16 } 
   const as = new Set(); P.forEach((f) => atoms(f, as));
   if (goal !== undefined && goal !== null) atoms(parse(goal), as);
   (steps || []).forEach((s) => atoms(parse(s.to), as));
-  (steps || []).forEach((s) => (s.from || []).forEach((i) => { if (P[i] === undefined) throw new Error('step references unknown premise id: ' + i); }));
   const list = [...as];
   if (list.length > maxAtoms) throw new Error('atom explosion: ' + list.length + ' atoms (>' + maxAtoms + ')');
   const res = { atoms: list.length, premises: P.length, verdicts: [] };
@@ -107,11 +109,63 @@ export function check({ given = [], assert: goal, steps = null, maxAtoms = 16 } 
     if (r.sat > 0 && !r.cex) res.verdicts.push('REDUNDANT: given[' + i + '] 由其余前提推出，可删');
   }
   if (steps) {
-    res.steps = steps.map((s, i) => {
-      const from = (s.from || []).map((j) => P[j]);
+    // steps[].from 的四种写法都接受（旧版只认 0 基数组下标，模型两次直觉写法都被拒）：
+    //  ① 下标：JSON 整数或纯数字串。整串都落在 0..len-1 → 按 0 基；否则若都落在 1..len → 按 1 基还原并记 note。
+    //  ② "given[i]" 标签。
+    //  ③ 前提原文：先 parse 再比 AST，故 "p->q" / "p→q" / "p=>q" 视为同一条。
+    //  ④ 前一步的 `to` 原文：支持链式审计；若被引用的那步本身 unsound，记 note。
+    const keyIndex = new Map();
+    P.forEach((f, i) => { const c = canon(f); if (!keyIndex.has(c)) keyIndex.set(c, i); });
+    const FORMS = '；steps[].from 接受：0 基下标（数字或数字串）、"given[i]"、前提原文、或前一步的 to 原文。当前前提：' + fmtPremises(given);
+    const solved = new Map();
+    const unsoundSoFar = new Set();
+    const stepList = Array.isArray(steps) ? steps : [steps];
+    res.steps = [];
+    stepList.forEach((s, i) => {
+      const toks = Array.isArray(s && s.from) ? s.from : (s && s.from !== undefined && s.from !== null ? [s.from] : []);
+      const notes = [];
+      const premIdx = [];
+      const stepIdx = [];
+      const assum = [];
+      const digits = [];
+      toks.forEach((t) => {
+        const isInt = typeof t === 'number' && Number.isInteger(t);
+        const str = isInt ? '' : String(t === null || t === undefined ? '' : t).trim();
+        if (isInt || /^\d+$/.test(str)) { digits.push(isInt ? t : Number(str)); return; }
+        const lab = /^given\[(\d+)\]$/i.exec(str);
+        if (lab) {
+          const j = Number(lab[1]);
+          if (j >= P.length) throw new Error('step[' + i + '].from 引用越界: ' + str + '（given 共 ' + P.length + ' 条）' + FORMS);
+          premIdx.push(j); return;
+        }
+        let ast;
+        try { ast = parse(str); } catch (e) { throw new Error('step[' + i + '].from 无法解析: ' + JSON.stringify(str) + FORMS); }
+        const c = canon(ast);
+        if (keyIndex.has(c)) { premIdx.push(keyIndex.get(c)); return; }
+        if (solved.has(c)) { stepIdx.push(solved.get(c)); assum.push(ast); return; }
+        throw new Error('step[' + i + '].from 既不是前提也不是前一步结论: ' + JSON.stringify(str) + FORMS);
+      });
+      if (digits.length) {
+        const len = P.length;
+        const ok0 = digits.every((v) => v >= 0 && v < len);
+        const ok1 = digits.every((v) => v >= 1 && v <= len);
+        if (!ok0 && !ok1) throw new Error('step[' + i + '].from 的下标无法判定基: ' + JSON.stringify(digits) + '（given 共 ' + len + ' 条）' + FORMS);
+        const base = ok0 ? 0 : 1;
+        if (base === 1) notes.push('数字下标按 1 基序号解析（' + JSON.stringify(digits) + ' → given[' + digits.map((v) => v - 1).join(',') + ']）');
+        digits.forEach((v) => { premIdx.push(v - base); assum.push(P[v - base]); });
+      }
+      premIdx.forEach((j) => assum.push(P[j]));
+      stepIdx.forEach((j) => { if (unsoundSoFar.has(j)) notes.push('引用了第 ' + j + ' 步的结论，而那步 unsound'); });
       const to = parse(s.to);
-      const r = entailed(from, to, list);
-      return { i, ok: r.sat > 0 && !r.cex, from: s.from || [], cex: r.cex || undefined };
+      const r = entailed(assum, to, list);
+      const ok = r.sat > 0 && !r.cex;
+      if (!ok) unsoundSoFar.add(i);
+      solved.set(canon(to), i);
+      // 注意：宿主对工具输出做「无损 JSON」校验，键存在而值为 undefined 会被判失败 → 一律条件赋值
+      const row = { i, ok, from: toks, used: { premises: premIdx, steps: stepIdx } };
+      if (r.cex) row.cex = r.cex;
+      if (notes.length) row.note = notes.join('；');
+      res.steps.push(row);
     });
     res.unsound = res.steps.filter((s) => !s.ok).map((s) => s.i);
   }

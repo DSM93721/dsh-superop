@@ -1,9 +1,9 @@
 {
   "name": "@dsm93721/dsh-superop",
-  "version": "0.1.0",
+  "version": "0.2.3",
   "type": "module",
   "license": "MIT",
-  "description": "sop: deterministic external tool surface for DSH — exact math, logic, citation anti-hallucination, memory, code stability, language cost, network fetch with a privacy gate. Bilingual docs.",
+  "description": "sop: one DSH tool with ~35 deterministic operations (exact math, propositional-logic verdicts with counterexamples, citation anti-hallucination audits, memory/file slices, real code runs, token cost, privacy-gated web, ledger writes, self-telemetry) plus two falsification-loop agent presets. Bilingual docs, measured limits.",
   "keywords": [
     "dsh",
     "cordis",
@@ -11,12 +11,16 @@
     "tool",
     "reasoning",
     "anti-hallucination",
-    "privacy"
+    "privacy",
+    "reasoning-effort",
+    "falsification"
   ],
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -28,8 +32,11 @@
     "engine",
     "bin",
     "test",
+    "locale",
+    "icon.svg",
     "README.md",
     "README.zh.md",
+    "CHANGELOG.md",
     "LICENSE",
     "docs"
   ],
@@ -37,7 +44,8 @@
     "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1 <0.4.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.1"
   },
   "dsh": {
     "bundle": {

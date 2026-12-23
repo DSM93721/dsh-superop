@@ -1,9 +1,10 @@
-# dsh-superop (`sop`) — deterministic tool surface for DeepSeek Harness
+# dsh-superop (`sop`) — deterministic tool surface and falsification presets for DeepSeek Harness
 
-One DSH plugin that registers **one** tool `sop` exposing ~29 operations: exact math, formal logic checks,
-anti-hallucination citation audits, external memory, real code execution, language/token cost, network
-fetch behind a privacy gate, ledger writing, and agent telemetry. Everything runs on **your** machine,
-with your model. No hosted service, no account.
+One DSH **bundle** declaring three plugin rows: the `sop` tool exposing ~29 operations — exact math,
+formal logic checks, anti-hallucination citation audits, external memory, real code execution,
+language/token cost, network fetch behind a privacy gate, ledger writing, and agent telemetry — plus two
+agent presets, `falsify` and `soploop`. Everything runs on **your** machine, with your model. No hosted
+service, no account.
 
 > 中文完整说明见 [README.zh.md](./README.zh.md)，本节为英文概览。
 
@@ -44,8 +45,8 @@ curl -L -o sop.tgz https://codeload.github.com/DSM93721/dsh-superop/tar.gz/refs/
 tar -xzf sop.tgz            # -> dsh-superop-main/
 dsh plugin --profile desktop add /absolute/path/to/dsh-superop-main
 
-# C. optional agent preset (the loop mode itself)
-dsh plugin --profile desktop add /absolute/path/to/dsh-superop-main/presets/falsify-loop
+# C. no separate step any more: both agent presets are declared by this bundle's own cordis.patch.yml
+#    (rows `preset-falsify` and `preset-soploop`). Pick them in the session's mode selector.
 
 # D. no `dsh plugin` CLI? edit your profile package.json by hand:
 git clone https://github.com/DSM93721/dsh-superop.git
@@ -65,10 +66,13 @@ Prefer the CLI? Manual equivalent: add to your profile `package.json`
 ## Verify
 
 ```bash
-dsh --profile desktop --dump-config | grep superop     # expect: - id: tool-superop
-node bin/sop.mjs --selftest                           # expect: {"pass":109,"fail":0,...}
+dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
+# expect rows: tool-superop, preset-falsify, preset-soploop
+node bin/sop.mjs --selftest                           # expect: {"pass":124,"fail":0,...}
 node test/contract.mjs                                # expect: 18/18 PASS
 node test/schema-check.mjs                            # expect: violations=0
+node test/session-check.cjs <session-id> --silence     # audit what a real session did (see below)
+QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # reasoning-effort battery
 ```
 
 Restart the app (or use the Plugins panel, which hot-reloads when HMR is enabled). The model then sees a
@@ -79,7 +83,7 @@ single tool named `sop`.
 | op | does | needs network | writes local state |
 |---|---|---|---|
 | `math:eval\|stats\|unit\|int\|hash\|date` | 60-digit fixed-point arithmetic, stats, units, bignum ints, hashes, dates | no | no |
-| `logic:check\|table` | truth-table entailment, counterexample assignment, contradiction/redundancy/premise audit | no | no |
+| `logic:check\|table` | truth-table entailment, counterexample assignment, contradiction/redundancy/premise audit; `steps[].from` accepts a 0-based index, `given[i]`, the premise text itself (connective spelling-free), or an earlier step's `to` | no | no |
 | `cite:check` | claim-vs-source audit: coverage, must-appear numbers, superlative value comparison | no | no |
 | `mem:op` | put/get/search/list + `slice` (line-numbered, hash-stamped file excerpts) | no | yes (`~/.dsh/sop/mem.json`) |
 | `code:check` | real syntax check + risk scan + behaviour regression on input/output vectors | no | temp files |
@@ -90,13 +94,86 @@ single tool named `sop`.
 | `sum:round\|lesson\|write` | ledger health check, lesson extraction with dedup, section-aware idempotent append | no | only the file you name |
 | `silence:gate\|calib\|dots\|policy` | route a question to DIRECT / THINK / REFUSE / CORRECT; calibrate on a battery | no | no |
 | `agent:tools\|subagents\|waste` | measure your own tool usage: counts, failure rate, p50/p95 latency, wasted KB | no | **reads session logs — opt-in only** |
-| `sop:selftest` | run the whole suite (109 offline checks; 17 more gated behind env flags) | no | no |
+| `sop:selftest` | run the whole suite (124 offline checks; more gated behind env flags) | no | no |
 
 Batch: `{"jobs":[{"op":...,"args":{...}}, ...]}` — one call, per-item `ok`/`err`, read-only jobs run concurrently.
 
+## Agent presets
+
+Both presets are ordinary `@deepseek-ai/dsh-agent-preset` rows in `cordis.patch.yml`. Row ids and preset
+ids are unchanged from the packages this bundle absorbed, so existing session selections still resolve.
+
+| row id | preset id | roster name | what it mounts |
+|---|---|---|---|
+| `preset-falsify` | `falsify` | Falsify | prompt-only falsification loop: fs, search, bash/pwsh, jobs, goal, subagent pair, web, present, compaction (pruner 6000/2000/800) |
+| `preset-soploop` | `soploop` | SOP Loop | the same loop with `sop` as the default oracle, plus the silence gate (DIRECT / THINK / REFUSE / CORRECT) |
+
+The loop: `goal → hypothesis → refutation test → time-boxed experiment → verdict → revised hypothesis →
+journal`, repeated until the goal's criterion is satisfied by data. The journal is `LAB.md` in the
+workspace: `## 目标` one verifiable criterion, `## 循环` one table row per round
+(`| n | H | 判据 | 预算 | 结果 | 证据 | 下一步 |`), `## 经验` reusable lessons. Each round writes the file
+before advancing, so cross-round state lives in the file rather than in memory.
+
+Output discipline is fixed by the persona: reasoning keeps criteria and verdicts only, replies stay at
+three lines plus tool calls, tool output is never restated, no plan drafts or progress summaries, and a
+shell call always carries `timeoutMs` (60–120 s). A timeout counts as undecided: keep the partial
+output, narrow the experiment, or switch hypothesis — never repeat the same wait. Independent hypotheses
+go out in one batch instead of polling. Three consecutive `INCONCLUSIVE` rounds mean change the
+observation method, not the wording.
+
+Tune either preset in **Plugins → Falsify / SOP Loop → compose**, or edit `cordis.patch.yml` and
+reinstall: the budget sentence lives in the persona, as do the journal path and table columns; bring a
+tool back by adding its row (for example `- id: tool-todo` / `name: '@deepseek-ai/dsh-tool-todo'`).
+A composition saved from the Web editor replaces the whole `config.plugins` list of that row by id.
+
+Limits: the loop is prompt-level — it shapes behaviour and enforces nothing; the only hard bound is the
+per-call `timeoutMs`, which hands an overrunning command to a background job. Goal continuation is capped
+by the goal's own round limit, refutation criteria stay the model's own, and after a resume or fork the
+goal remains disarmed until a human asks to resume it. Verify the tool surface itself with `sop:selftest`.
+
+## Reasoning effort and silence — measured, not asserted
+
+The presets tell a model to be terse. Does that make it *stop thinking*? No: across four agent sessions
+(219 assistant steps) the number of steps with no reasoning block was **0**, even when the visible answer
+was 3 characters. Prompt discipline governs what is *shown*; only the model route can stop the reasoning,
+and when it does (`reasoning_effort: off`) reasoning measures **0 characters** for 42 output tokens.
+
+What that costs, measured on 14 questions × 4 groups (ground truth computed by the engine):
+
+| group | accuracy | mean output tokens |
+| --- | --- | --- |
+| off, no tool | 57% | 4 |
+| high thinking, no tool | 93% | 241 |
+| **off + `sop` tool** | **93%** | **91** |
+| high thinking + `sop` tool | 93% | 231 |
+
+Handing arithmetic to the tool recovers everything reasoning was buying, at 38% of its output tokens —
+provided the tool refuses bad input loudly instead of guessing (see the `math:date` note in
+[CHANGELOG.md](./CHANGELOG.md)). The exception is logic questions phrased in natural language: symbolising
+the sentence *is* the thinking, and forcing them through `logic:check` made the model burn its round
+budget and fail to answer at all in 4 of 6 offline runs. Full write-up, honest limits and repro commands:
+[docs/EFFORT.md](./docs/EFFORT.md) / [docs/EFFORT.zh.md](./docs/EFFORT.zh.md).
+
+`silence:gate` routes these cases correctly on its own — it agreed with the measured "safe to run without
+reasoning" verdict on **18/18** battery items (`DIRECT`/`REFUSE`/`CORRECT` → cheap, `THINK` → keep thinking).
+
+## Audit your own sessions
+
+`test/session-check.cjs` decodes a local session log and prints the preset it actually ran under, the tool
+list handed to the model, every `sop` call with its verbatim result, unsettled background jobs, and a
+**silence report** (reasoning characters vs visible characters per step, plus flags for zero-reasoning steps,
+ellipsis filler, and reasoning that merely restates tool output). It reads only your own session store, and
+writes nothing:
+
+```bash
+node test/session-check.cjs 68aa… --silence        # id, session directory, or log path
+node test/session-check.cjs <id> --require sop      # exit 1 unless the tool was really called
+```
+
+## Noise (measured, be honest about it)
 ## Noise (measured, be honest about it)
 
-- Per-op in-process cost: **0.5 ms** median (`sop:selftest` 109 checks ≈ 45 s because it really spawns interpreters).
+- Per-op in-process cost: **0.5 ms** median (`sop:selftest` 124 checks ≈ 50 s because it really spawns interpreters).
 - Cold CLI: 48 ms/op → always run in-process, never shell out to it.
 - `code:*` is the only slow family (interpreter start): js ≈ 0.8 s, python ≈ 1.5 s, rust/c/java ≈ 2–3.6 s.
 - `priv:preflight` denies a `code:probe`-style full sweep; use it once, results are memoised.
@@ -128,6 +205,7 @@ Batch: `{"jobs":[{"op":...,"args":{...}}, ...]}` — one call, per-item `ok`/`er
   the number/Han-character/word sequence.
 - `silence:*` is an output-discipline aid: it never claims the model "did not reason", and forbids faking
   reasoning with `...` filler (measured: filler is *worse* on multi-step items, 57.1% vs 71.4%).
+- `silence:*` cannot turn reasoning off. That is a route/model setting; see [docs/EFFORT.md](./docs/EFFORT.md).
 
 ## Uninstall
 
@@ -136,17 +214,37 @@ dsh plugin --profile desktop remove @dsm93721/dsh-superop
 rm -rf ~/.dsh/sop          # removes memory and web cache
 ```
 
+Removing the bundle takes the tool and both presets with it.
+
 ## Layout
 
 ```
-cordis.patch.yml      # mounts ./lib/index.js as a plugin
+cordis.patch.yml      # one patch, three inserted rows: tool-superop, preset-falsify, preset-soploop
 lib/index.js          # registers the single `sop` tool (zero host imports)
 engine/*.mjs          # math, logic, cite, mem, code, priv, web, lang, sum, silence, telemetry, api
 bin/sop.mjs           # offline CLI: --selftest / --batch / one-shot ops
-test/                 # contract (fake ctx), schema subset check, prune check, fixtures
-presets/falsify-loop/ # agent preset: hypothesis → falsification → timed test → ledger, mounts sop
-docs/                 # PRIVACY.md, NOISE.md
+test/                 # contract, schema subset check, prune check, session-check, effort-battery, fixtures
+locale/{en,zh}.json   # bundle title and description for Plugin Manager
+icon.svg              # bundle icon
+docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md)
+CHANGELOG.md          # what changed, with the measurements behind it
+.gitignore            # engine/mem.json (local runtime state) is never committed
 ```
+
+Before the 0.2.0 merge this was three profile bundles: `@dsm93721/dsh-superop` (the tool),
+`@dsm93721/dsh-sop-loop` (the `soploop` preset) and `@local/dsh-falsify-mode` (the `falsify` preset).
+All three plugin rows now come from this one package, with the same ids and the same declared
+configuration; the two absorbed packages are no longer registered in the profile.
+
+- **0.2.1** — the `soploop` preset carried `tool-fs-search` without `sampleOverCapGlobResults`, which is
+  required without a fallback since DSH 0.3.0-rc.4, so selecting that preset failed to compose (the
+  Plugins page showed 加载失败). The row now sets `false`, matching the shipped `standard` preset.
+- **0.2.2** — `logic:check` `steps[].from` resolved by AST identity instead of a bare array index, so
+  premise text, `given[i]`, 0-based and 1-based digit references all work; an ambiguous or unknown
+  reference now throws a message listing the accepted forms plus the current premise list.
+- **0.2.3** — `math:date` no longer returns an unshifted date when you use the wrong parameter name, and
+  long unit spellings (`45 days`, `miles`) are accepted; tool dialect is documented instead of discovered.
+  Measured effect: tool calls 23 → 16, dialect errors 13 → 4, mean tokens 123 → 91, accuracy unchanged.
 
 ## License
 

@@ -21,7 +21,7 @@ DSH session logs). Your absolute numbers will differ; the *ratios* are the point
 | `web:fetch` first hit | 0.7–1.1 s | network |
 | `web:fetch` cache hit | 0 ms network, reported `ms:0`, `storedMs` kept | repeat reads are free |
 | unreachable host | ≈6–10.5 s once, then `<50 ms` via negative cache (600 s) | one failure is enough; don't retry the same domain |
-| whole `sop:selftest` | 109 offline checks ≈ 45 s | it really spawns interpreters; run it at install time, not in a loop |
+| whole `sop:selftest` | 124 offline checks ≈ 50 s (141 total, 17 gated behind env flags) | it really spawns interpreters; run it at install time, not in a loop |
 
 ### Pruned as noise (evidence-based)
 
@@ -58,7 +58,7 @@ a per-item `pruned:` error inside a batch instead of failing the batch.
 | `web:fetch` 首次 | 0.7–1.1 s | 网络成本 |
 | `web:fetch` 命中缓存 | 网络 0 ms（返回 `ms:0`，历史耗时存 `storedMs`） | 重复读免费 |
 | 不可达域名 | 首次 ≈6–10.5 s，之后 600 s 内 <50 ms 直接短路 | 失败一次就够，别重试同域 |
-| 整套自测 | 109 项离线 ≈45 s | 真的会起解释器；装在安装时跑，别在循环里跑 |
+| 整套自测 | 124 项离线 ≈50 s（共 141 项，17 项由环境变量门控） | 真的会起解释器；装在安装时跑，别在循环里跑 |
 
 ### 已按证据裁掉的噪音
 

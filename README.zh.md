@@ -1,8 +1,9 @@
-# dsh-superop（`sop`）— DeepSeek Harness 的确定性外置工具面（中文说明）
+# dsh-superop（`sop`）— DeepSeek Harness 的确定性外置工具面与证伪循环预设（中文说明）
 
-一个 DSH 插件，注册**一个**工具 `sop`，暴露约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
-外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测。
-全部在**你自己的机器**上、用**你自己的模型**运行：无托管服务、无账号、无遥测上报。
+一个 DSH **bundle**，声明三个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
+外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），
+外加两个 agent 预设 `falsify` 与 `soploop`。全部在**你自己的机器**上、用**你自己的模型**运行：
+无托管服务、无账号、无遥测上报。
 
 > 英文概览见 [README.md](./README.md)。
 
@@ -41,8 +42,8 @@ curl -L -o sop.tgz https://codeload.github.com/DSM93721/dsh-superop/tar.gz/refs/
 tar -xzf sop.tgz            # 解出 dsh-superop-main/
 dsh plugin --profile desktop add /绝对路径/dsh-superop-main
 
-# C. 再装「证伪循环」agent 预设（可选，但这才是我们跑的那套模式）
-dsh plugin --profile desktop add /绝对路径/dsh-superop-main/presets/falsify-loop
+# C. 不再需要单独安装：两个 agent 预设（`preset-falsify`、`preset-soploop`）就在本 bundle 的
+#    cordis.patch.yml 里，装完在会话的模式选择器里直接选。
 ```
 
 Windows：用 `Invoke-WebRequest -Uri … -OutFile sop.tgz` 下载、`tar -xzf sop.tgz` 解压（Win10+ 自带 tar）；
@@ -59,10 +60,13 @@ Windows：用 `Invoke-WebRequest -Uri … -OutFile sop.tgz` 下载、`tar -xzf s
 ## 验证
 
 ```bash
-dsh --profile desktop --dump-config | grep superop     # 应出现 - id: tool-superop
-node bin/sop.mjs --selftest                           # 期望 {"pass":109,"fail":0,...}
+dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
+# 应出现三行：tool-superop、preset-falsify、preset-soploop
+node bin/sop.mjs --selftest                           # 期望 {"pass":124,"fail":0,...}
 node test/contract.mjs                                # 期望 18/18 PASS
 node test/schema-check.mjs                            # 期望 violations=0
+node test/session-check.cjs <会话 id> --silence       # 审计一条真实会话干了什么（见下）
+QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档位电池
 ```
 
 重启应用（或在 Plugins 面板中操作，启用 HMR 时可直接热加载）。之后模型侧只看到一个工具 `sop`。
@@ -72,7 +76,7 @@ node test/schema-check.mjs                            # 期望 violations=0
 | op | 作用 | 需联网 | 写本地 |
 |---|---|---|---|
 | `math:eval\|stats\|unit\|int\|hash\|date` | 60 位定点算术、统计、单位、大整数、哈希、日期 | 否 | 否 |
-| `logic:check\|table` | 真值表蕴含判定＋反例赋值、前提矛盾、冗余前提、逐步审计 | 否 | 否 |
+| `logic:check\|table` | 真值表蕴含判定＋反例赋值、前提矛盾、冗余前提、逐步审计；`steps[].from` 认 0 基下标、`given[i]`、前提原文（连接词写法无关）或前一步的 `to` | 否 | 否 |
 | `cite:check` | 声明 vs 来源对账：关键词覆盖、数字必现、最高级数值比对 | 否 | 否 |
 | `mem:op` | put/get/search/list + `slice`（带行号与哈希的文件切片） | 否 | 是（`~/.dsh/sop/mem.json`） |
 | `code:check` | 真机语法检查＋风险规则＋输入输出用例回归 | 否 | 临时文件 |
@@ -83,9 +87,70 @@ node test/schema-check.mjs                            # 期望 violations=0
 | `sum:round\|lesson\|write` | 账本体检、候选规律抽取去重、按节幂等写入并自检 | 否 | 仅你指定的文件 |
 | `silence:gate\|calib\|dots\|policy` | 把问题路由到 DIRECT/THINK/REFUSE/CORRECT，并按电池标定 | 否 | 否 |
 | `agent:tools\|subagents\|waste` | 实测自己的工具使用：次数、失败率、p50/p95 延迟、浪费 KB | 否 | **读会话日志，默认关闭** |
-| `sop:selftest` | 跑整套自测（109 项离线；另 17 项由环境变量门控） | 否 | 否 |
+| `sop:selftest` | 跑整套自测（124 项离线；另有若干由环境变量门控） | 否 | 否 |
 
 批量：`{"jobs":[{"op":...,"args":{...}}, ...]}` —— 一次调用多操作，逐项返回 `ok`/`err`，只读操作并发执行。
+
+## 两个 agent 预设
+
+两者都是 `cordis.patch.yml` 里的普通 `@deepseek-ai/dsh-agent-preset` 行。行 id 与预设 id 与被合并掉的原包
+完全一致，因此会话里原有的模式选择无需迁移。
+
+| 行 id | 预设 id | 显示名 | 挂载内容 |
+|---|---|---|---|
+| `preset-falsify` | `falsify` | Falsify | 纯提示词证伪循环：fs、search、bash/pwsh、jobs、goal、subagent 一对、web、present、compaction（裁剪 6000/2000/800） |
+| `preset-soploop` | `soploop` | SOP Loop | 同一循环，但把 `sop` 当默认判官，并加沉默门（DIRECT / THINK / REFUSE / CORRECT） |
+
+循环：`目标 → 假设 → 证伪判据 → 限时实验 → 判定 → 修正假设 → 记录`，直到目标判据被数据满足。
+账本是工作区 `LAB.md`：`## 目标` 一句可验证判据、`## 循环` 每轮一行
+（`| n | H | 判据 | 预算 | 结果 | 证据 | 下一步 |`）、`## 经验` 一行一条可复用规律。每轮先写文件再推进，
+跨轮状态以文件为准，不信记忆。
+
+输出纪律由 persona 固定：思考只留判据与结论，正文 ≤3 行加工具调用，不重述工具输出、不贴长日志、
+不写计划稿与过程总结；shell 调用必带 `timeoutMs`（60–120 s）。超时＝本轮未判定：收部分输出、缩小范围或
+换假设，不重复同类等待；彼此独立的假设同回合并行发出，不轮询。连续 3 轮 INCONCLUSIVE → 换观测手段而非换措辞。
+
+调参位置：**Plugins → Falsify / SOP Loop → compose**，或改 `cordis.patch.yml` 重装。预算那句、账本路径与
+表头都在 persona 里；要加回某个工具就补一行，例如 `- id: tool-todo` / `name: '@deepseek-ai/dsh-tool-todo'`。
+注意 Web 组合编辑器保存的会按行 id 整段替换 `config.plugins`。
+
+边界：预设是提示词级的行为约束，不强制执行任何东西；唯一硬约束是每次调用的 `timeoutMs`（超时的命令交给后台
+job 而非杀掉）。目标续跑受 goal 自身轮次上限约束，证伪判据仍由模型自己给，会话 resume/fork 后目标保持解除
+状态直到人类要求继续。工具面本身的正确性请用 `sop:selftest` 验证。
+
+## 思考档位与沉默：测过，不是宣称
+
+预设让模型少说话。那它真的**不想了**吗？没有：四条 agent 会话共 219 个 assistant 步，
+**没有思考块的步数 = 0**，哪怕可见正文只剩 3 个字符。提示词纪律管的是「出不出示」；只有模型路由层面
+才能真的不产出思考，而真正做到时（`reasoning_effort: off`）思考是 **0 字符**、输出 42 token。
+
+代价是什么？14 题 × 4 组实测（真值全部由引擎现算）：
+
+| 组 | 正确率 | 平均输出 token |
+| --- | --- | --- |
+| off，不给工具 | 57% | 4 |
+| high 思考，不给工具 | 93% | 241 |
+| **off + `sop` 工具** | **93%** | **91** |
+| high 思考 + `sop` 工具 | 93% | 231 |
+
+把算式交给工具，思考买到的东西全都能拿到，而输出只有对方的 **38%**——前提是工具**在输入非法时报错而不是
+替你猜**（见 [CHANGELOG.md](./CHANGELOG.md) 里 `math:date` 那条）。例外是**用自然语言表述的逻辑题**：
+把句子符号化本身就是要想的部分，硬灌 `logic:check` 会让模型把轮次烧光、干脆不答（离线实测 6 次里 4 次没答案）。
+完整写法、诚实边界与复现命令：[docs/EFFORT.zh.md](./docs/EFFORT.zh.md)（另有英文版）。
+
+`silence:gate` 自己就能路由对：在 18 题上与实测「该不该关思考」**18/18 一致**
+（`DIRECT`/`REFUSE`/`CORRECT` → 可关，`THINK` → 别关）。
+
+## 审计你自己的会话
+
+`test/session-check.cjs` 解开一条本地会话日志，打印它**实际**跑在哪个预设下、交给模型的工具清单、
+每次 `sop` 调用及其返回原文、未收尾的后台 job，以及**沉默体检**（逐步的思考字符 vs 正文字符，
+外加三个旗标：零思考步、省略号伪装、思考里只是复述工具已给出的数字）。只读你本机数据，不写任何东西：
+
+```bash
+node test/session-check.cjs 68aa… --silence          # 可传会话 id、会话目录或日志路径
+node test/session-check.cjs <id> --require sop       # 没真调用过 sop 就 exit 1
+```
 
 ## 噪音（实测，不粉饰）
 
@@ -117,6 +182,7 @@ node test/schema-check.mjs                            # 期望 violations=0
 - `sum:write` 会真改你指定的文件（先用 `dry:true`）；`lang:fix` 若会改变数字/汉字/词序则拒绝写入。
 - `silence:*` 只是输出纪律：它从不声称模型"没有推理"，并禁止用 `...` 伪装思考
   （实测：多步题用省略号填充更差，57.1% vs 71.4%）。
+- `silence:*` 关不掉思考。那是模型/路由参数，见 [docs/EFFORT.zh.md](./docs/EFFORT.zh.md)。
 
 ## 卸载
 
@@ -125,17 +191,33 @@ dsh plugin --profile desktop remove @dsm93721/dsh-superop
 rm -rf ~/.dsh/sop          # 一并删除记忆与网络缓存
 ```
 
+移除这个 bundle 会同时带走工具与两个预设。
+
 ## 目录结构
 
 ```
-cordis.patch.yml      # 把 ./lib/index.js 作为插件装载
+cordis.patch.yml      # 一个 patch，三行插入：tool-superop、preset-falsify、preset-soploop
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
 engine/*.mjs          # math/logic/cite/mem/code/priv/web/lang/sum/silence/telemetry/api
 bin/sop.mjs           # 离线 CLI：--selftest / --batch / 单发
-test/                 # 契约测试（假 ctx）、宿主 JSON-Schema 子集校验、裁剪校验、夹具
-presets/falsify-loop/ # agent 预设：假设→证伪判据→限时实验→账本，并挂载 sop
-docs/                 # PRIVACY.md、NOISE.md
+test/                 # 契约、schema 子集校验、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
+locale/{en,zh}.json   # Plugins 面板显示的 bundle 标题与说明
+icon.svg              # bundle 图标
+docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）
+CHANGELOG.md          # 改了什么，以及支撑它的实测数字
+.gitignore            # engine/mem.json 是本机运行态，永不入库
 ```
+
+0.2.0 合并前，这里是三个 profile bundle：`@dsm93721/dsh-superop`（工具面）、`@dsm93721/dsh-sop-loop`
+（`soploop` 预设）、`@local/dsh-falsify-mode`（`falsify` 预设）。现在三行都由本包声明，id 与配置逐字未变，
+被合并掉的两个包已从 profile 中移除注册。
+
+- **0.2.1** —— 原 `soploop` 预设的 `tool-fs-search` 行缺 `sampleOverCapGlobResults`（DSH 0.3.0-rc.4 起该键必填、无回退），
+  导致选用该预设时组合失败、面板显示「加载失败」；现补 `false`，与内置 standard 预设一致。
+- **0.2.2** —— `logic:check` 的 `steps[].from` 改为按 AST 同一性解析，前提原文、`given[i]`、0 基与 1 基数字引用都能认；
+  无法判定的引用会抛错，并把接受形式与当前前提清单一起写进报错原文。
+- **0.2.3** —— `math:date` 参数名写错时不再静默返回未偏移的日期；长写单位（`45 days`、`miles`）直接接受；
+  工具方言改为写进说明而不是让模型试错。实测效果：调用 23→16、方言错 13→4、平均 token 123→91、正确率不变。
 
 ## 许可
 

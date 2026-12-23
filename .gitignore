@@ -5,3 +5,9 @@ mem.json
 test/fixtures/tmp-*
 .DS_Store
 Thumbs.db
+# 本机测试件与电池输出，不属于发布物
+test/headless-model.patch.yml
+effort-battery.json
+effort-agg.json
+effort-probe.json
+superop/

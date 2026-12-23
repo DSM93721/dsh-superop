@@ -55,3 +55,21 @@ refuses to send it through `web:*`. Model→provider traffic is your provider's 
 
 **不保证的部分**：本插件无法阻止模型"自己决定"要发什么，它只保证经由 `web:*` 的出站必须过守门；
 模型与你所选 provider 之间的流量由你自己的配置决定，与本包无关。
+
+## 发布物里有什么、没什么 / What is and is not published
+
+发布集由 `test/privacy-scan.mjs` 逐文件扫过：形状匹配（各类令牌前缀、JWT、私钥头、真实本机路径）＋
+自家 `priv:scan`，并把"你的私有串"通过环境变量 `SOP_SCAN_EXTRA` 传入——**扫描器自身不写死任何主机名、
+用户名或令牌**（否则扫描器就成了泄漏源，这在本包历史上真实发生过一次）。
+
+发布物**不含**：`engine/mem.json`（你的记忆条目）、`~/.dsh/sop/cache`（网络缓存）、会话日志、provider
+网关地址、任何密钥。测试夹具 `test/fixtures/*.json|md` 里出现的 `sk-…`、`a@b.com`、`138 0000 0000`、
+`C:\Users\demo`、`.credentials.yaml` 全部是**合成占位样本**，作用是让检测器有负对照可打——它们不是
+真实凭据，也不指向任何真实机器。
+
+The release set is scanned file by file with shape matchers (token prefixes, JWT, private-key headers,
+real home paths) plus the package's own `priv:scan`. Your environment-specific strings are supplied at
+scan time via `SOP_SCAN_EXTRA` and never committed — including inside the scanner itself. Not published:
+memory state, network cache, session logs, provider endpoints, credentials. Strings that look like keys,
+emails, phone numbers or user paths inside `test/fixtures/` are synthetic controls that give the detectors
+something to catch.

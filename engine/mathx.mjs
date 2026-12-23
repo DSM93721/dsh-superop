@@ -167,10 +167,27 @@ const UNITS = {
   volume: { 'm3': B, L: fromStr('0.001'), 'mL': fromStr('1e-6'), gal: fromStr('3.785411784'), 'ft3': fromStr('0.028316846592') },
   angle: { rad: B, deg: div(pi(), fromStr('180')), turn: mul(pi(), fromStr('2')) },
 };
+// 单位别名：模型常写自然语言形式（"45 days"、"2 w"、"miles"）。此前一律 unsupported，
+// 电池实测 46 次工具调用里 30 次方言错（65%），这是「off+工具」省不下 token 的主因。
+// 只在原名不是合法单位时才走别名表，所以现有写法的行为不变。
+const UNIT_ALIAS = {
+  day: 'd', days: 'd', dy: 'd', week: 'wk', weeks: 'wk', w: 'wk',
+  hour: 'h', hours: 'h', hrs: 'h', hr: 'h', minute: 'min', minutes: 'min', mins: 'min',
+  sec: 's', secs: 's', second: 's', seconds: 's', msec: 'ms', msecs: 'ms', millisecond: 'ms', milliseconds: 'ms',
+  usec: 'us', µs: 'us', nsec: 'ns', nanosecond: 'ns', nanoseconds: 'ns',
+  meter: 'm', meters: 'm', metre: 'm', metres: 'm', mile: 'mi', miles: 'mi', inch: 'in', inches: 'in',
+  foot: 'ft', feet: 'ft', fts: 'ft', yard: 'yd', yards: 'yd', nmi: 'nmi', knot: 'kn', knots: 'kn',
+  gram: 'g', grams: 'g', kgs: 'kg', kilogram: 'kg', kilograms: 'kg', ton: 't', tons: 't', tonne: 't', tonnes: 't',
+  lbs: 'lb', pound: 'lb', pounds: 'lb', ounces: 'oz', ozs: 'oz', degree: 'deg', degrees: 'deg', radians: 'rad',
+  bits: 'bit', bytes: 'B', kb: 'KB', mb: 'MB', gb: 'GB', tb: 'TB',
+};
 export function unit(qty, from, to) {
-  const hit = Object.entries(UNITS).find(([, t]) => t[from] !== undefined && t[to] !== undefined);
-  if (!hit) throw new Error('unit pair unsupported: ' + from + '->' + to);
+  const known = (u) => Object.values(UNITS).some((t) => t[u] !== undefined);
+  const nf = known(from) ? from : (UNIT_ALIAS[String(from).toLowerCase()] || from);
+  const nt = known(to) ? to : (UNIT_ALIAS[String(to).toLowerCase()] || to);
+  const hit = Object.entries(UNITS).find(([, t]) => t[nf] !== undefined && t[nt] !== undefined);
+  if (!hit) throw new Error('unit pair unsupported: ' + from + '->' + to + '（不同量纲不能换算；时间可用 s/ms/min/h/d/wk，长度可用 m/km/cm/mm/in/ft/yd/mi/nmi）');
   const t = hit[1];
   const v = typeof qty === 'string' ? fromStr(qty) : qty;
-  return { family: hit[0], from, to, value: toStr(div(mul(v, t[from]), t[to]), 12) };
+  return { family: hit[0], from, to, value: toStr(div(mul(v, t[nf]), t[nt]), 12) };
 }
