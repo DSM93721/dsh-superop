@@ -1,0 +1,7 @@
+node_modules/
+*.log
+.sopcache/
+mem.json
+test/fixtures/tmp-*
+.DS_Store
+Thumbs.db

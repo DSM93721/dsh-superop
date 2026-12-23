@@ -1,0 +1,5 @@
+# Mounts the `sop` tool into the current DSH composition.
+# Install: dsh plugin --profile desktop add github:DSM93721/dsh-superop
+- insert:
+    - id: tool-superop
+      name: './lib/index.js'

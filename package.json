@@ -1,0 +1,47 @@
+{
+  "name": "@dsm93721/dsh-superop",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "sop: deterministic external tool surface for DSH — exact math, logic, citation anti-hallucination, memory, code stability, language cost, network fetch with a privacy gate. Bilingual docs.",
+  "keywords": [
+    "dsh",
+    "cordis",
+    "plugin",
+    "tool",
+    "reasoning",
+    "anti-hallucination",
+    "privacy"
+  ],
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "sop": "bin/sop.mjs"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "lib",
+    "engine",
+    "bin",
+    "test",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "docs"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1 <0.4.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

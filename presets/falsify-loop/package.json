@@ -1,0 +1,12 @@
+{
+  "name": "@dsm93721/dsh-sop-loop",
+  "version": "0.1.0",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "description": "DSH agent preset: falsification loop that treats the sop tool surface as the oracle, with silence (DIRECT/THINK/REFUSE) discipline.",
+  "files": ["cordis.patch.yml", "README.md"],
+  "exports": { "./cordis.patch.yml": "./cordis.patch.yml", "./README.md": "./README.md" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "peerDependencies": { "@dsm93721/dsh-superop": ">=0.1.0" }
+}

@@ -1,0 +1,86 @@
+[
+ {
+  "k": "LAB-exp",
+  "t": "- 锚词命中只测术语一致，测不出命题保留；召回须用同义集对 base/dense 双侧计分。\n- 压缩三杠杆量级：术语化 −35%、删功能词 −29%、字段化 −14%；合用 −72%，超乘法预测，协同 +30%。\n- 跨语料稳定可作的门：功能词密度（171→10）、连接词密度（14→0）。不可作门：句长、子句长——随体裁反转（论断行含数值/术语天然长）。\n- n-gram 冗余：3-gram 弱信号，6-gram 在 <300 字文本恒 0，无分辨力；术语复用与重复率互相拮抗，冗余应测同义复句而非重复词。\n- 单变量消融才可归因；混杠杆变体只能当上界（v3 混术语+名词化，−35.3% 是上界非净效应）。\n- 中文 Windows：读 UTF-8 无 BOM 必须 `-Encoding UTF8`，否则乱码；脚本文件被执行策略禁跑，用 `iex (Get-Content -Raw -Encoding UTF8 f.ps1)` 加载；嵌套 `pwsh` 不在 PATH。\n- 自检仪器须有负对照：base 不 FAIL 说明脚本无判伪力，PASS 无意义。\n- 无护栏的脚本会把缺失/空输入判成全 PASS（H9 实测）：任何自检先测文件存在与最小长度。\n- 门限只留跨语料稳定的密度类量（功能词、连接词）；格式类量（句长、标签率、n-gram 重复）随体裁反转或随文本变短而失效。\n- 用法：`iex (Get-Content -Raw -Encoding UTF8 audit.ps1); Audit <文件> [claims文件]`，claims 每行 `名称=正则1|正则2`。\n- 自测用例即假设：首轮 4 项失败全在测试代码（把字符串喂给 toStr、dp 传成 1e-9），引擎只有 tokenizer 一处真 bug。\n- Windows PowerShell 传内联 JSON 给 node 会剥引号 → 走 `--batch 文件` 或 stdin。\n- `Set-Content -Encoding utf8NoBOM` 在 Windows PowerShell 不存在；写出的 package.json 带 BOM 致 `JSON.parse` 报 Unexpected token '﻿'。改用 write 工具。\n- 交叉验证要独立实现＋相对容差；绝对容差配截断输出会全量假失配。\n- cite 的关键词/数字核对只是字面判据：「最大整数是 50」曾误判 SUPPORTED；补最高级数值比对后才 CONTRADICTED。\n- `Out-File -Encoding ascii` 会把中文变 `?`，导致中文用例假判；测中文入参一律走 UTF-8 文件或 write 工具。\n- `dsh` 的位置参数是 profile 名；headless 正式 `dsh --patch <model> --patch <bundle> --profile headless --approval-policy never --json \"task\"`；新进程不继承 GUI 注入的 key，需自行从 `.dsh/.credentials.yaml` 取 `QIANWEN_TOKEN_PLAN_API_KEY` 注入环境。\n- 零宿主依赖的注册可行：`parameters`/`output.schema` 落在宿主受限子集即可（type 单值；required 仅 object；enum 仅标量；additionalProperties 仅布尔；未知关键字直接违规）。\n- 置信度要定义在「可观测的失败痕迹」上（译文残留、反例行、退出码），不能定义在「我做了处理」上（规则命中数）。\n- 裁剪的收益主要不是省 token（schema 只降 8%），而是杜绝误用：6.3s 的 code:probe 与冗余的 logic:table 从枚举消失。\n- 批量里遇到已裁 op 要逐项 ok=false＋原因，不能整批 throw——一次误用会丢掉其余 5 项结果。\n- headless 每次须自己注入 `QIANWEN_TOKEN_PLAN_API_KEY`（GUI 注入的 key 不继承到新进程）。\n- 效用集中在三处：长位算术（无工具第 13 位起错）、跨会话记忆（无工具直接不可能）、可重放判定（反例赋值/退出码/hash）；命题方向与小题对账模型自己也能做，工具的价值是留下可审计记录。\n- 成本口径：一次带 5 个 job 的调用 in=6160 out=439 cacheRead=11264；单次 tool_result 1.3–1.8k 字符；插件内进程 0.54 ms/op，独立 CLI 冷启 48 ms/op → 必须进程内执行。\n- 本环境的 `pwsh` 工具实为 Windows PowerShell 5.1：`-Encoding UTF8` 写 BOM；JSON/YAML/源码须用 write 工具或 [IO.File]::WriteAllText + UTF8Encoding($false)。\n- 追加行会落到文件末尾＝最后一个二级标题内：往 `",
+  "c100": 1507,
+  "o200": 1224
+ },
+ {
+  "k": "LAB-disc",
+  "t": "`，条目会串节。按节改写而非 append。\n- ensure() 只建根目录，首张缓存仍 ENOENT：写盘前须递归建 cache 子目录\n- 出网是白名单式：bing 592ms 可达，ddg/google/brave/jina/wikipedia 一律 10.5s 连接超时 → 负缓存短路同域\n- 缓存命中要报 ms=0 并把历史耗时另存 storedMs，否则命中显示 1039ms 会被读成未命中\n- agent:tools 默认只读最近 12 个会话：26330ms→646ms\n- 自测用例改写真实夹具文件会让结论随运行次数翻转：用例开头必须重置夹具\n- 表格小节插行须定位最后一条数据行；遇空行早停会把新行插进表中段\n- 后端要按实测能力分派：写进 LANGS 的每条 run/syntax 都必须真跑过，否则给出 note 与 runnable:false 而不是假装支持\n- 工具自测按环境分组门控（SOP_NET/SOP_LANGS），默认只跑快的，全量留给复跑：79/79 默认、93 项全量",
+  "c100": 371,
+  "o200": 288
+ },
+ {
+  "k": "README",
+  "t": "# dsh-superop — 外置确定性工具面 `sop`\n\n一个 DSH bundle，注册**一个**工具 `sop`（17 个 op，批量入参），把六类易出错的判断交给本机确定性实现：\n\n| 能力 | op | 稳定性来源 |\n|---|---|---|\n| 超级计算 | `math:eval/stats/unit/int/hash/date` | BigInt 定点 60 位；148 例与 Python `decimal` 相对误差 ≤1e-22 全等 |\n| 推理逻辑 | `logic:check/table` | 真值表穷举给 VALID/INVALID＋反例赋值、前提矛盾、冗余前提、逐步审计 |\n| 抗幻觉 | `cite:check` | 声明对账：关键词覆盖＋数字必现＋最高级数值比对 → SUPPORTED/WEAK/UNSUPPORTED/CONTRADICTED |\n| 上下文记忆 | `mem:op` | put/get/search/list + `slice` 稳定文件切片（行号＋sha1 指纹，输出有界） |\n| 代码稳定性 | `code:check` | 真机语法检查＋风险规则扫描＋vectors 行为回归（退出码/stdout 比对） |\n| 语言互译 | `code:xlate/parity` | 子集机械翻译，置信判据＝译文无源语言残留；`parity` 双语同跑判 EQUAL/DIFF |\n| 网络检索/扒取/阅读 | `web:search/fetch/grab/read/cache` | bing 检索＋正文抽取（实测 14.6× 压缩）＋正缓存（命中零网络）＋失败域负缓存＋robots 合规 |\n| 出站隐私 | `priv:scan/preflight` | 发送前扫密钥/PII/本机路径，剥 cookie 与机型 UA，拒 http/user:pass/私环/`?api_key=`；`web:*` 全部强制过守门 |\n| 经验总结写入 | `sum:round/lesson/write` | 账本体检＋候选规律抽取（去重＋空话过滤）＋按节幂等写入并自检 |\n| 子智能体与工具遥测 | `agent:tools/subagents/waste` | 从 `.dsh/sessions` 的 zstd 会话日志实测调用数、失败率、p50/p95 延迟、输出体积、重复浪费 |\n\n## 装载\n\n```powershell\n$dsh = 'C:\\Users\\demo\\AppData\\Local\\Programs\\DeepSeek Harness\\resources\\runtime\\cli\\bin\\dsh.cmd'\n& $dsh plugin --profile desktop add C:\\Users\\demo\\Documents\\deepseek-harness\\default-workspace\\dsh-superop\n& $dsh --profile desktop --dump-config | Select-String superop   # 应见 - id: tool-superop\n```\n手工等价：profile 的 `package.json` 里加 `\"@local/dsh-superop\": \"link:<绝对路径>\"`，并把该名字追加进 `dsh.profile.bundles`。\n插件零宿主依赖：`cordis.patch.yml` 用相对路径 `./lib/index.js`，宿主改写为 file: URL。Plugins 面板带 HMR 时可即时挂载，否则重启应用。\n\n## 验证（全部已跑通）\n\n```powershell\nnode superop/sop.mjs --selftest                        # 离线 80/80，8.5s\n$env:SOP_NET='1'; $env:SOP_LANGS='1'; node superop/sop.mjs --selftest   # 全矩阵 94/94，22.9s（含真联网与五后端）\npython superop/xcheck.py                               # 148 例 vs Python decimal：mismatch=0\nnode dsh-superop/test/contract.mjs                     # 假 ctx 装载：注册形状＋各组调用 18/18\nnode dsh-superop/test/schema-check.mjs                 # parameters/output.schema 过宿主受限子集\nnode dsh-superop/test/prune-check.mjs                  # 裁剪强制生效：批量逐项 err、单调用抛错、原序保持\nnode superop/lessons.mjs ; node superop/updaterows.mjs # 用 sum:lesson/write 写这本账本（自食其粮）\n```\n\n`sum:write` 的语义：**同轮号＝替换**（`replaced=n`，用于把 stale 的「待测」行改成结论），**新内容按相似度去重**（`skippedDup`），表格节插到**最后一条数据行之后**，写后立即重读自检（`verify.本节仍在原位`/`未串节`）。实测把 LAB.md 第 31/38/52 行的 `待测` 就地更新，`sum:round` 报 `missingEvidence=0`。\n真调用证据（headless 事件流）：`sop-headless.jsonl`（首证）、`sop-six.jsonl`（六能力一批）、`sop-neg.jsonl`（反例）、`sop-final",
+  "c100": 1400,
+  "o200": 1177
+ },
+ {
+  "k": "code-js",
+  "t": "// sum: 总结与经验写入 —— 读账本、抽候选规律、去重、按节写入并自检\nimport { readFileSync, writeFileSync, existsSync } from 'node:fs';\nconst rd = (f) => { if (!f) throw new Error('sum needs file'); if (!existsSync(f)) throw new Error('sum: 文件不存在: ' + f); return readFileSync(f, 'utf8').replace(/^\\uFEFF/, ''); };\nconst bigrams = (s) => { const a = []; const h = String(s).replace(/[\\s|]/g, ''); for (let i = 0; i + 1 < h.length; i++) a.push(h.slice(i, i + 2)); return new Set(a); };\nexport function sim(a, b) { const A = bigrams(a), B = bigrams(b); if (!A.size || !B.size) return 0; let i = 0; for (const x of A) if (B.has(x)) i++; return i / Math.max(1, Math.min(A.size, B.size)); }\nfunction section(text, title) {\n  const lines = text.split(/\\r?\\n/);\n  const i = lines.findIndex((l) => l.trim() === title || l.trim().startsWith(title + ' '));\n  if (i < 0) return null;\n  let j = i + 1;\n  while (j < lines.length && !/^##\\s/.test(lines[j])) j++;\n  return { start: i, end: j, lines: lines.slice(i + 1, j - 1 >= i ? j : i + 1) };\n}\nexport function round({ file }) {\n  const t = rd(file);\n  const s = section(t, '## 循环');\n  if (!s) throw new Error('sum:round 缺 ## 循环 小节');\n  const rows = s.lines.filter((l) => /^\\|\\s*\\d+[a-z]?\\s*\\|/.test(l.trim())).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));\n  if (!rows.length) throw new Error('sum:round 循环表无数据行');\n  const parsed = rows.map((c) => ({ n: c[0], H: c[1], crit: c[2], budget: c[3], result: c[4], evidence: c[5], next: c[6] }));\n  const last = parsed[parsed.length - 1];\n  const counts = parsed.reduce((a, r) => { const k = (r.result || '').split(/[（(｜| ]/)[0] || '?",
+  "c100": 590,
+  "o200": 592
+ },
+ {
+  "k": "code-json",
+  "t": "{\n  \"name\": \"@local/dsh-superop\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"description\": \"外置确定性工具面 sop：精确计算、命题逻辑校验、引用抗幻觉、记忆与文件切片、本机代码稳定性检测与语言互译。\",\n  \"files\": [\"cordis.patch.yml\", \"lib\", \"engine\", \"README.md\"],\n  \"exports\": {\n    \".\": \"./lib/index.js\",\n    \"./cordis.patch.yml\": \"./cordis.patch.yml\",\n    \"./package.json\": \"./package.json\"\n  },\n  \"dsh\": { \"bundle\": { \"patch\": \"./cordis.patch.yml\" } },\n  \"peerDependencies\": {\n    \"@deepseek-ai/dsh-tools\": \">=0.3.0-rc.1 <0.4.0\"\n  },\n  \"engines\": { \"node\": \">=20\" }\n}\n",
+  "c100": 231,
+  "o200": 210
+ },
+ {
+  "k": "digits",
+  "t": "385201022454972615094712.03856475751260184241 0.2724113800000000012724118 1609.344 94/94 22.9s 6000",
+  "c100": 45,
+  "o200": 45
+ },
+ {
+  "k": "zh-narr",
+  "t": "语言理解与推理能力可以通过结构化写作训练来提升，关键在于把隐含的逻辑显性化，让读者不必猜测作者意图，也便于后续复核与证伪。",
+  "c100": 72,
+  "o200": 50
+ },
+ {
+  "k": "en-narr",
+  "t": "Language understanding and reasoning improve through structured writing, where the key is making implicit logic explicit so readers never guess the author intent and later checks stay possible.",
+  "c100": 30,
+  "o200": 30
+ },
+ {
+  "k": "mixed-tbl",
+  "t": "| 47 | H47 中文更省 token | 6 对比 | 1 pwsh | REFUTED | en/zh=0.216（±16%） | H48 |",
+  "c100": 42,
+  "o200": 41
+ },
+ {
+  "k": "md-link",
+  "t": "see [LAB.md](C:\\path\\LAB.md#L24-L30) and `audit.ps1` for the gate thresholds: 45/1000, 8/1000.",
+  "c100": 40,
+  "o200": 40
+ },
+ {
+  "k": "P1-zh",
+  "t": "整理思维链结构：表述有序，语义密度高而输出短。",
+  "c100": 25,
+  "o200": 20
+ },
+ {
+  "k": "P1-en",
+  "t": "Organize the chain of thought: ordered statements, high semantic density, short output.",
+  "c100": 17,
+  "o200": 17
+ },
+ {
+  "k": "P2-zh",
+  "t": "每条结论必须附带一条硬证据：数值、报错或文件行号。",
+  "c100": 28,
+  "o200": 23
+ },
+ {
+  "k": "P2-en",
+  "t": "Every verdict must carry one hard piece of evidence: a number, an error, or a file and line.",
+  "c100": 22,
+  "o200": 22
+ }
+]
