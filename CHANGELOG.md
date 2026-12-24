@@ -4,6 +4,19 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.2.6 — paired sign permutation test compiled into `math:permtest`
+
+**New op `math:permtest{xs[] | a[],b[], alternative, P, seed}`** — the one-sample sign-flip
+permutation test the mechanism-intervention line re-implemented in numpy three times (LAB.md
+H54/H55/H56) against the rule "statistics go through `math:*`, never hand-written code".
+`d = a[i]−b[i]` (or pass `xs`); alternative `greater|less|two-sided`; Monte Carlo `P` (default
+20000) with deterministic `seed`; returns `{n, mean, p, n_pos, n_neg}` (`p=0` = `<1/P`).
+4 self-test vectors pin it: all-positive → significant; alternating ±1 → null p≈0.5; n=3 paired →
+p≈1/2³; bad alternative throws. Suite now 141 passing.
+
+Same restart caveat as 0.2.5: `engine/*.mjs` is cached in the Host process, so the live `sop` tool
+won't answer `math:permtest` until the app restarts; `bin/sop.mjs --selftest` reflects it at once.
+
 ## 0.2.5 — one ledger rule compiled into an op, and the test suite made model-independent
 
 **New op `doubt:triage{prev,fb,kind,strict}`** — second-round rebuttal triage:
