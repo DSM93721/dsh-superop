@@ -151,6 +151,16 @@ output, narrow the experiment, or switch hypothesis — never repeat the same wa
 go out in one batch instead of polling. Three consecutive `INCONCLUSIVE` rounds mean change the
 observation method, not the wording.
 
+**Long-context conclusion verification (0.2.8, preset-level rule):** when a conclusion depends on
+long context, compacted summaries, old read caches, or large tool outputs (practical triggers:
+>32KB text, >=5 sources, or a second-hand summary instead of the original), write a <=15-line
+verification packet before writing the journal or delivering: claims, source paths/URLs with lines
+or hashes, and criteria/counterexamples. Then use a **fresh `subagent`** (not `subagent_fork`) to
+reopen the originals, recompute key numbers, and seek counterexamples. Evidence-free, unverified,
+or over-budget conclusions must be marked `未独立复核`, never `已验证`; skip this for short
+single-fact reads and allow at most one verifier per round. This is prompt-level discipline, not
+deterministic interception; the verifier must not rely only on the lead's summary.
+
 Tune either preset in **Plugins → Falsify / SOP Loop → compose**, or edit `cordis.patch.yml` and
 reinstall: the budget sentence lives in the persona, as do the journal path and table columns; bring a
 tool back by adding its row (for example `- id: tool-todo` / `name: '@deepseek-ai/dsh-tool-todo'`).

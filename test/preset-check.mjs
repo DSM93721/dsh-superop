@@ -136,6 +136,11 @@ for (const preset of presets) {
   }
   T(`${preset.id}/js-expr`, threw.length === 0, `${exprs.length} exprs :: ` + threw.slice(0, 2).join(' | '));
   if (preset.id === 'preset-soploop') {
+    const persona = flat.find(([id]) => id === 'persona' || id.endsWith('/persona'));
+    const prefix = persona && persona[1] && persona[1].config && persona[1].config.prefix || '';
+    T('soploop/long-context-verifier-rule', prefix.includes('长上下文结论复核') && prefix.includes('全新 `subagent`') && prefix.includes('未独立复核'), 'requires a fresh subagent, original-source checks, and an explicit unverified fallback');
+  }
+  if (preset.id === 'preset-soploop') {
     const have = new Set(flat.map(([id]) => id.split('/').pop()));
     const absent = cordisIds.filter((c) => !have.has(c));
     T('creator-parity', absent.length === 0, 'cordis 有而 soploop 无: ' + absent.join(','));

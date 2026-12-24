@@ -4,6 +4,18 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.2.8 — SOP Loop: long-context conclusion verification gate
+
+**Preset-only behavior rule (no new `sop` op, no engine change)** — when a conclusion depends on
+long context, compacted history, old read caches, or large tool outputs (practical triggers:
+>32KB text, >=5 sources, or relying on a second-hand summary), SOP Loop must write a <=15-line
+verification packet (claims, source paths/URLs plus lines or hashes, criteria/counterexamples),
+then use a fresh `subagent` (not `subagent_fork`) to reopen the originals, recompute key numbers,
+and try to refute. Evidence-free, over-budget, or unverified conclusions must be labeled
+`未独立复核`, not `已验证`; short single-fact reads skip this and at most one verifier per round.
+The deliverable is documentation/prompt-level; no claim of deterministic enforcement is made.
+`test/preset-check.mjs` checks that the rule is present in the SOP Loop persona.
+
 ## 0.2.7 — `math:stability`: the explicit-Euler stability bound from the H54–H71 mechanism line
 
 **New op `math:stability{lr, lam, F}`** — the stability criterion the mechanism-intervention study
