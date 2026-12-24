@@ -238,3 +238,26 @@ export function permtest(a = {}) {
     n_neg: d.filter((x) => cmp(x, 0n) < 0).length,
   };
 }
+
+// —— 显式欧拉 + 二次罚的稳定性边界（H55/H56/H63 实测教训）——
+// vanilla EWC 梯度 λF(θ−θ_A)：θ←θ−lr·λF(θ−θ_A)，|1−lrλF|<1 ⇒ 0<lrλF<2 才稳定；
+// 阻尼 λF/(1+λF) <1，每维步长 < lr，不会因 λ 增大而发散。
+export function stability(a = {}) {
+  const lr = Number(a.lr), lam = Number(a.lam);
+  if (!Number.isFinite(lr) || lr <= 0) throw new Error('math:stability needs lr>0');
+  if (!Number.isFinite(lam) || lam < 0) throw new Error('math:stability needs lam>=0');
+  const arr = Array.isArray(a.F) ? a.F.map(Number) : (a.F !== undefined ? [Number(a.F)] : null);
+  if (!arr || !arr.length || arr.some((x) => !Number.isFinite(x) || x < 0)) throw new Error('math:stability needs F: number|number[] >= 0');
+  const van = arr.map((f) => lr * lam * f);
+  const dam = arr.map((f) => lr * lam * f / (1 + lam * f));
+  const r6 = (x) => Number(x.toFixed(6));
+  const mv = Math.max(...van), md = Math.max(...dam);
+  return {
+    n: arr.length,
+    maxVanillaStep: r6(mv),
+    vanillaStable: mv < 2,
+    maxDampedStep: r6(md),
+    dampedStable: md < 2,
+    rule: 'vanilla 稳定需 0<lr*lam*F<2（硬边界）；damped λF/(1+λF) 的系数<1，步长<lr',
+  };
+}

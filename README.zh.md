@@ -80,7 +80,7 @@ QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档�
 
 | op | 作用 | 需联网 | 写本地 |
 |---|---|---|---|
-| `math:eval\|stats\|unit\|int\|hash\|date` | 60 位定点算术、统计、单位、大整数、哈希、日期 | 否 | 否 |
+| `math:eval\|stats\|unit\|int\|hash\|date\|permtest\|stability` | 60 位定点算术、统计、单位、大整数、哈希、日期、配对符号置换检验、显式欧拉稳定性边界 | 否 | 否 |
 | `logic:check\|table` | 真值表蕴含判定＋反例赋值、前提矛盾、冗余前提、逐步审计；`steps[].from` 认 0 基下标、`given[i]`、前提原文（连接词写法无关）或前一步的 `to` | 否 | 否 |
 | `cite:check` | 声明 vs 来源对账：关键词覆盖、数字必现、最高级数值比对 | 否 | 否 |
 | `mem:op` | put/get/search/list + `slice`（带行号与哈希的文件切片） | 否 | 是（`~/.dsh/sop/mem.json`） |

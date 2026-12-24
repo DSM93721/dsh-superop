@@ -106,7 +106,7 @@ single tool named `sop`.
 
 | op | does | needs network | writes local state |
 |---|---|---|---|
-| `math:eval\|stats\|unit\|int\|hash\|date` | 60-digit fixed-point arithmetic, stats, units, bignum ints, hashes, dates | no | no |
+| `math:eval\|stats\|unit\|int\|hash\|date\|permtest\|stability` | 60-digit fixed-point arithmetic, stats, units, bignum ints, hashes, dates, paired sign-permutation test, explicit-Euler stability bound | no | no |
 | `logic:check\|table` | truth-table entailment, counterexample assignment, contradiction/redundancy/premise audit; `steps[].from` accepts a 0-based index, `given[i]`, the premise text itself (connective spelling-free), or an earlier step's `to` | no | no |
 | `cite:check` | claim-vs-source audit: coverage, must-appear numbers, superlative value comparison | no | no |
 | `mem:op` | put/get/search/list + `slice` (line-numbered, hash-stamped file excerpts) | no | yes (`~/.dsh/sop/mem.json`) |

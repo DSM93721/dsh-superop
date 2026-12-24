@@ -4,6 +4,17 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.2.7 — `math:stability`: the explicit-Euler stability bound from the H54–H71 mechanism line
+
+**New op `math:stability{lr, lam, F}`** — the stability criterion the mechanism-intervention study
+paid for (H55/H56, rerun H63): vanilla EWC step `lr·λ·F` diverges once it reaches 2 (we saw
+12/30 seeds collapse at λ=3, lr=0.1), while the damped coefficient `λF/(1+λF)` stays <1 per
+dimension so its step stays < lr. Returns `{n, maxVanillaStep, vanillaStable, maxDampedStep,
+dampedStable, rule}` for a scalar or array F; 4 self-test vectors pin it (2.1 unstable / 1.0
+stable / array / missing arg throws). Suite: 145 passing.
+
+Research record: github.com/DSM93721/cybernetics-ai-research (`MECHANISM-SYNTHESIS.md`, H54–H71).
+
 ## 0.2.6 — paired sign permutation test compiled into `math:permtest`
 
 **New op `math:permtest{xs[] | a[],b[], alternative, P, seed}`** — the one-sample sign-flip
