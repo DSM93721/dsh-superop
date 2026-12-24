@@ -54,6 +54,14 @@ may spawn depth-2 role subagents. This is preset-only (effective for new session
 the current root's runtime still keeps its old limit until then. It does not change provider
 permissions or budget safeguards.
 
+**Fix (2026-12-24 evening, fresh-host CLI run)** — the first cut of 0.2.9 had added `maxDepth: 2`
+only to the `preset-falsify` row, not to `preset-soploop`; a fresh Host process therefore still
+showed `current 1, maximum 1` in a SOP Loop child. `preset-soploop`'s own `tool-subagent` row now
+carries `maxDepth: 2`, `test/preset-check.mjs` pins it (`soploop/subagent-maxdepth-2`, 49/49 pass),
+and the fresh-host CLI run reproduced `DEPTH2_OK` from a depth-2 child. Only spawn `subagent` is
+raised; `subagent_fork` keeps the Host default 1. Desktop GUI verification still requires an app
+restart.
+
 ## 0.2.8 — SOP Loop: long-context conclusion verification gate
 
 **Preset-only behavior rule (no new `sop` op, no engine change)** — when a conclusion depends on

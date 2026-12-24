@@ -129,6 +129,13 @@ for (const preset of presets) {
     if (!r.config && REQUIRED[leaf]) miss.push(`${id}=<no config>`);
   }
   T(`${preset.id}/required-config`, miss.length === 0, miss.join(' '));
+  if (preset.id === 'preset-soploop') {
+    // 0.2.9 live failure: soploop's spawn tool had no maxDepth, so the Host default (1) blocked
+    // a depth-1 coordinator from spawning depth-2 roles. Keep this pinned to the runtime value.
+    const sub = flat.find(([id]) => id === 'tool-subagent' || id.endsWith('/tool-subagent'));
+    const md = sub && sub[1].config && sub[1].config.maxDepth;
+    T('soploop/subagent-maxdepth-2', md === 2, sub ? `maxDepth=${JSON.stringify(md)}` : 'missing tool-subagent row');
+  }
   const exprs = walkExpr(preset.cfg.plugins, preset.id, []);
   let threw = [];
   for (const [at, expr] of exprs) for (const wp of [true, false]) {
@@ -148,7 +155,9 @@ for (const preset of presets) {
     // persona 的 prefix 有意不同（这里是证伪循环，不是「帮用户改 Harness」），只比键名。
     const mine = new Map(flat);
     const drift = [];
-    const shape = (r) => JSON.stringify([r.name, r.group === true, r.isolate || null, r.disabled && r.disabled.__jsExpr ? 'js:' + r.disabled.__jsExpr : (r.disabled ?? null), r.config && !Array.isArray(r.config) ? Object.keys(r.config).sort() : null]);
+    // maxDepth on the spawn `tool-subagent` row is an intentional difference: SOP Loop raises it
+    // to 2 so a depth-1 coordinator can spawn roles; the shipped cordis preset keeps the Host default.
+    const shape = (r) => JSON.stringify([r.name, r.group === true, r.isolate || null, r.disabled && r.disabled.__jsExpr ? 'js:' + r.disabled.__jsExpr : (r.disabled ?? null), r.config && !Array.isArray(r.config) ? Object.keys(r.config).filter((k) => k !== 'maxDepth').sort() : null]);
     for (const [id, cr] of cordisFlat) {
       const mr = mine.get(id);
       if (!mr) { drift.push(`${id}=<缺失>`); continue; }
