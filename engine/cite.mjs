@@ -1,6 +1,6 @@
 // cite: 抗幻觉校验 —— 声明 vs 证据（本地文本/文件），确定性可重放
-import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, existsSync, writeFileSync, mkdirSync, renameSync, unlinkSync } from 'node:fs';
+import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -85,33 +85,69 @@ export function check({ claims, source, min = 0.55, weak = 0.3, maxEvidence = 2 
 // ---- mem: 稳定外部记忆（键值 + 检索 + 文件切片寻址） ----
 // 记忆文件默认写在用户数据目录，避免只读安装目录（pnpm store）崩溃，也避免把用户数据留在仓库里
 import { homedir } from 'node:os';
-const DATA = process.env.SOP_HOME || join(homedir(), '.dsh', 'sop');
-const STORE = process.env.SOP_MEM || join(DATA, 'mem.json');
-function read() { try { return JSON.parse(readFileSync(STORE, 'utf8')); } catch { return { rev: 0, items: [] }; } }
-function ensureStore() { const dir = join(STORE, '..'); if (!existsSync(dir)) mkdirSync(dir, { recursive: true }); }
-function write(d) { ensureStore(); writeFileSync(STORE, JSON.stringify(d), 'utf8'); }
+import { withLock } from './lock.mjs';
+const dataDir = () => process.env.SOP_HOME || (process.env.SOP_MEM ? dirname(process.env.SOP_MEM) : join(homedir(), '.dsh', 'sop'));
+const legacyStore = () => process.env.SOP_MEM || join(dataDir(), 'mem.json');
+// 命名空间优先级：args.namespace > 环境 SOP_NS > 旧默认 mem.json（无命名空间）
+function storeFor(a = {}) {
+  const raw = a.namespace !== undefined && a.namespace !== null ? a.namespace : process.env.SOP_NS;
+  const ns = raw === undefined || raw === null || String(raw) === '' ? null : String(raw);
+  if (ns === null) return { namespace: 'default', path: legacyStore() };
+  // 安全文件名：可读前缀（仅安全字符）＋ ns 的 SHA-256，杜绝路径穿越与清洗后碰撞
+  const safe = ns.replace(/[^A-Za-z0-9._-]/g, '_').replace(/\.{2,}/g, '_').replace(/^[._]+/, '_').slice(0, 32) || 'ns';
+  const hash = createHash('sha256').update(ns, 'utf8').digest('hex').slice(0, 24);
+  return { namespace: ns, path: join(dataDir(), 'mem-ns', safe + '-' + hash + '.json') };
+}
+function readAt(path) {
+  try {
+    const d = JSON.parse(readFileSync(path, 'utf8'));
+    if (!d || !Array.isArray(d.items) || typeof d.rev !== 'number') return { rev: 0, items: [] };
+    return d;
+  } catch { return { rev: 0, items: [] }; }
+}
+// 先写同目录临时文件再原子改名，读方不会看到写了一半的 JSON
+function writeAt(path, d) {
+  mkdirSync(dirname(path), { recursive: true });
+  const text = JSON.stringify(d);
+  const tmp = path + '.tmp-' + process.pid + '-' + Math.random().toString(16).slice(2, 10);
+  writeFileSync(tmp, text, 'utf8');
+  try { renameSync(tmp, path); } catch (e) { try { unlinkSync(tmp); } catch {} throw e; }
+  return text;
+}
 export function mem(op, a = {}) {
-  const d = read();
+  const S = storeFor(a);
   if (op === 'put') {
     if (!a.k) throw new Error('mem:put needs key');
-    d.rev++;
-    const at = d.items.findIndex((x) => x.k === a.k);
-    const rec = { k: a.k, v: a.v, tags: a.tags || [], src: a.src || null, rev: d.rev, at: new Date().toISOString().slice(0, 19) };
-    if (at >= 0) d.items[at] = rec; else d.items.push(rec);
-    write(d);
-    return { ok: true, rev: d.rev, k: a.k, size: d.items.length };
+    return withLock('mem:put:' + S.path, () => {
+      const d = readAt(S.path);
+      const actualRev = d.rev;
+      if (a.ifRev !== undefined && a.ifRev !== null) {
+        const want = Number(a.ifRev);
+        if (!Number.isFinite(want) || want !== actualRev) {
+          throw new Error('STATE_CONFLICT: mem:put ifRev mismatch in namespace ' + S.namespace + ': expected rev ' + a.ifRev + ', actual rev ' + actualRev + ' (reload and retry)');
+        }
+      }
+      d.rev = actualRev + 1;
+      const at = d.items.findIndex((x) => x.k === a.k);
+      const rec = { k: a.k, v: a.v, tags: a.tags || [], src: a.src || null, rev: d.rev, at: new Date().toISOString().slice(0, 19) };
+      if (at >= 0) d.items[at] = rec; else d.items.push(rec);
+      const text = writeAt(S.path, d);
+      return { ok: true, namespace: S.namespace, rev: d.rev, k: a.k, size: d.items.length, sha256: createHash('sha256').update(text, 'utf8').digest('hex') };
+    });
   }
   if (op === 'get') {
+    const d = readAt(S.path);
     const r = d.items.filter((x) => x.k === a.k);
     if (!r.length) throw new Error('mem:get miss: ' + a.k);
-    return { hits: r.length, item: r[r.length - 1] };
+    return { namespace: S.namespace, hits: r.length, item: r[r.length - 1] };
   }
   if (op === 'search') {
+    const d = readAt(S.path);
     const q = tokens(a.q || '');
     const scored = d.items.map((x) => { const t = tokens(x.k + ' ' + JSON.stringify(x.v) + ' ' + (x.tags || []).join(' ')); let h = 0; for (const tk of q) if (t.has(tk)) h++; return { k: x.k, score: q.size ? h / q.size : 0, rev: x.rev, v: typeof x.v === 'string' ? x.v.slice(0, 160) : JSON.stringify(x.v).slice(0, 160) }; });
-    return { hits: scored.filter((s) => s.score > 0).sort((p, q2) => q2.score - p.score || q2.rev - p.rev).slice(0, a.top || 5) };
+    return { namespace: S.namespace, hits: scored.filter((s) => s.score > 0).sort((p, q2) => q2.score - p.score || q2.rev - p.rev).slice(0, a.top || 5) };
   }
-  if (op === 'list') return { rev: d.rev, count: d.items.length, keys: d.items.map((x) => x.k).slice(0, a.top || 60) };
+  if (op === 'list') { const d = readAt(S.path); return { namespace: S.namespace, rev: d.rev, count: d.items.length, keys: d.items.map((x) => x.k).slice(0, a.top || 60) }; }
   if (op === 'slice') {
     if (!a.path) throw new Error('mem:slice needs path');
     const { lines } = loadSource({ path: a.path });

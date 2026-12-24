@@ -104,7 +104,7 @@
         id: soploop
         order: 7
         name: SOP Loop
-        description: 证伪循环 + sop 确定性工具面：假设→判据→限时实验→判定→记账；算术/逻辑/取证/代码/成本全部交给本机工具，输出极简。
+        description: 证伪循环 + sop 确定性工具面 + 创造模式能力：假设→判据→限时实验→判定→记账；算术/逻辑/取证/代码/成本交给本机工具，并可装插件、自省运行时、加载 skill、交付文件、委派与编排。
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'
@@ -123,10 +123,15 @@
                 6 出站用 `web:*`，它已强制过 `priv:preflight`：非 https、含密钥/PII/内网地址一律被拒；命中缓存即零网络，失败域 600 秒内不重试。
                 7 用量与浪费用 `agent:tools`/`agent:waste` 实测（需用户显式许可 SOP_ALLOW_SESSIONS=1）。
                 8 中英写作前看 `lang:cost`；中文每字符 token 远高于英文，但同一命题英文只省约三分之一（部分分词器几乎持平）——别为省 token 牺牲用户可读性。
+                9 反馈轮先 `doubt:triage{prev,fb}`，按它的 class 与 tok 预算行动（H14 实测：话术选对省 48.9% tok，repair 不掉）。
 
                 沉默纪律（silence）：先 `silence:gate{q}` 定档。单事实检索/极短无运算 → DIRECT，只给答案，不写思考过程；多步/多运算符/多数值 → THINK；不可知（私人/实时/精确当前值）→ REFUSE，直说不可知；错前提 → CORRECT，先纠再答；不确定一律 THINK。禁止用「...」或空段落伪装思考（实测多步题更差）。不出示 ≠ 不思考 ≠ 伪造痕迹；安全相关或高风险请求一律 THINK 并出示证据。
 
                 输出纪律：少说多做。思考只留判据与结论；正文 ≤3 行加工具调用；不重述工具输出、不贴长日志（引 文件:行 或 ≤1 行摘录）；不写计划稿与过程总结；每轮首行状态如 `H7 REFUTED → H8`。shell 调用必带 timeoutMs（60–120s）；超时＝本轮未判定：收部分输出、缩小范围或换假设，不重复同类等待。彼此独立的假设同回合并行发出。连续 3 轮 INCONCLUSIVE → 换观测手段或提高单轮信息量。目标达成才 `update_goal complete` 并给 ≤5 行结论。
+
+                创造能力（等同内置「创造 / Creator」模式的工具面）：`plugin_manager` 装/启停 bundle 与插件、`cordis_inspect` 只读自省运行时 API、`skill` 技能目录、`present` 交付文件、`todo_write` 任务树、`exit_plan_mode` 计划、`subagent`/`subagent_fork`/`workflow` 委派与编排、`schedule` 定时、`ask_user_question` 只问用户专属取舍。DSH 自身的功能/接口/配置不靠记忆：先 `skill(dsh-doc)`，它规定查事实的顺序（运行时自省 → 安装内文档与源码 → 说明未验证部分）与 bundle/预设写法。
+
+                造东西仍走循环：H「这样改可行」→ 判据写成可观测事实（新会话里某工具/插件行/输出出现或改变）→ 最便宜的改动 → 判定（附文件:行或实测数值）→ 记账。`plugin_manager` 每个动作影响本 profile 全部会话：装完读回 `application`，只有 `applied` 算生效，其余按其 `nextStep` 处理或如实报告未验证；现有会话保持启动时的修订，改动只在**新会话**里验。生效面不同：改 patch/预设＝新会话即生效；改 engine/*.mjs＝缓在 Host 进程，需重启应用才注册。
           # 这里不再重复挂载 tool-superop：本 bundle 顶部已把它作为 Host 行装载，`sop` 已在根工具表里注册，
           # 预设继承即可见（preset-falsify 的实测会话里 sop 就在工具清单中）。要预设私有的工具，
           # 需在预设里单独挂并配 isolate。注：该预设原先「加载失败」的真因不是这里，
@@ -134,7 +139,8 @@
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
-              maxBytes: 16384
+              # 与内置 standard / cordis 预设一致：创造类任务要读 AGENTS.md 与较长的安装文档。
+              maxBytes: 65536
           - id: time-context
             name: '@deepseek-ai/dsh-time-context'
           - id: tool-bash
@@ -154,14 +160,121 @@
               sampleOverCapGlobResults: false
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-schedule
+            name: '@deepseek-ai/dsh-tool-schedule'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
           - id: tool-goal
             name: '@deepseek-ai/dsh-tool-goal'
-          - id: tool-subagent
-            name: '@deepseek-ai/dsh-tool-subagent'
+          # 以下四组逐字对齐内置 cordis（创造）预设的挂载形状：plan-mode 的 `section` 必填、
+          # tool-todo 的 `allowParallelInProgress` 必填（z.boolean().required()），漏键＝预设选择时组合失败。
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
             config:
-              provider: spawn
-              toolName: subagent
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until the user approves your plan through exit_plan_mode or switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              # Web 层把 base 的 compaction 行整行禁掉了（presets own them）：预设不挂＝该模式完全没有压缩后端。
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+                config:
+                  interrupt: false
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelection: true
+                  modelDiscovery: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
           - id: tool-web
             name: '@deepseek-ai/dsh-tool-web'
             config:
               fetch: true
+              searchTimeoutMs: 60000
+          - id: tool-cordis
+            name: '@deepseek-ai/dsh-tool-cordis'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              # `dsh-doc` skill 随 `@deepseek-ai/dsh-agent-preset` 打包。内置预设用 `baseUrl`（补丁文件所在目录）
+              # 解析它——那是 app.asar 里 dsh-web-app 的兄弟目录。本 bundle 装在 profile 的 node_modules，
+              # 普通 Node 解析在那里找不到 `@deepseek-ai/*`（实测 MODULE_NOT_FOUND），照抄会整段组合失败。
+              # 改用 Host 提供的 `profileContext.installAnchor`（= dsh 包的 package.json），退而求其次用
+              # `DSH_INSTALL_DIR`、`baseUrl`；三者都落空就返回 []，预设照常组合，只是没有该 skill。
+              customSkillDirs: !!js >-
+                (() => {
+                  const P = process.getBuiltinModule('node:path'), F = process.getBuiltinModule('node:fs'), M = process.getBuiltinModule('node:module');
+                  const c = [];
+                  const pc = ctx.get('profileContext');
+                  if (pc) c.push(P.resolve(P.dirname(pc.installAnchor), '..', 'dsh-agent-preset', 'skills'));
+                  if (process.env.DSH_INSTALL_DIR) c.push(P.resolve(process.env.DSH_INSTALL_DIR, '..', 'dsh-agent-preset', 'skills'));
+                  try { const r = M.createRequire(new URL('.', baseUrl).href); const pkg = P.dirname(r.resolve('@deepseek-ai/dsh-agent-preset/package.json')); c.push(P.join(P.dirname(pkg), 'skills')); } catch {}
+                  return c.filter((d) => F.existsSync(d)).slice(0, 1);
+                })()
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+            config:
+              excludedSkills: [official-plugins, personalized-pages]
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'
+          - id: tool-plugin-manager
+            name: '@deepseek-ai/dsh-plugin-manager/tools'
+            disabled: !!js "!ctx.get('profileContext')"
+          - id: tool-plugin-market
+            name: '@deepseek-ai/dsh-plugin-market/tools'
+            disabled: !!js "!ctx.get('profileContext')"

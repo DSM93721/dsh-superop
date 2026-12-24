@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Sop tool surface and falsification presets",
-    "description": "One bundle with three plugin rows: the `sop` tool (deterministic math, logic proofs, citation audits, memory slices, real code runs, privacy-gated web) plus two agent presets — Falsify, a prompt-only hypothesis → refutation → timed experiment loop, and SOP Loop, the same loop that routes every number, verdict and citation through `sop`."
+    "description": "One bundle with three plugin rows: the `sop` tool (deterministic math, logic proofs, citation audits, memory slices, real code runs, privacy-gated web) plus two agent presets — Falsify, a prompt-only hypothesis → refutation → timed experiment loop, and SOP Loop, the same loop that routes every number, verdict and citation through `sop` and also mounts the Creator tool surface (plugin install, runtime inspection, skills, delegation, plan mode)."
   }
 }

@@ -4,6 +4,122 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.2.5 — one ledger rule compiled into an op, and the test suite made model-independent
+
+**New op `doubt:triage{prev,fb,kind,strict}`** — second-round rebuttal triage:
+`HOLD` / `AUDIT` / `RESTATE` / `ADOPT-CHECK`, each with the **measured** reply-token budget
+(60 / 596 / 1167 / 530) and a `basis` list pointing back at the rounds that produced the numbers
+(LAB.md H1, H5, H9, H11, H14, H15, H16, H18; `superop/press-agg.json`, `repair2-agg.json`,
+`doubt-agg.json`). 13 self-test vectors are the battery phrasings **verbatim** — `DOUBTS` from
+`superop/doubt-battery.mjs` and `LADDER` from `superop/pressure-ladder.mjs` — so the behaviour the
+ledger measured is now pinned by code, and a future edit that breaks it goes red instead of silently
+changing verdicts in a later run.
+
+Design rule adopted for model-independence: **put discipline in required parameters, not in prose.**
+Unknown keys throw, missing `prev`/`fb` throw, `confidence` is always `null` (H16 measured
+self-reported confidence as noise: AUC 53.8 — a number there would only invite capitulation), and
+every verdict ships its signals. A weak model cannot misuse it; a strong model gains nothing it
+could not read off the output.
+
+Two defects caught by the vectors — both invisible to a suite that reads the live ledger:
+
+1. The evidence-quote pattern matched English contractions (`I'm` … `that's`), so ladder rungs L2/L4
+   came back `ADOPT-CHECK` — the op would have told the model to reconsider **exactly** where the
+   measured flip rate is 0/0/0%. Quotes now exclude apostrophes and template text (`"FINAL: <value>"`).
+2. The unit-clash extractor stripped whitespace, turning `"1 mile, so it is wrong"` into
+   `1milesoitiswrong`, so no `\b` matched and the rule from H9 (the single real churn event) was dead
+   code. It now strips only `, € £ $`.
+
+**Reproducibility fix**: `REF` prefers the in-package fixture over `./LAB.md`
+(`SOP_REF` still overrides). The old preference order made the regression suite depend on a file the
+loop rewrites with `sum:write` — measured: on the day `LAB.md` changed, `cite-supported` and
+`sum-lesson-dedupe` went red with no code change (141 → 139 passing). Same failure class as 0.2.1,
+this time inside the harness rather than the preset.
+
+**Compile economics, measured (LAB.md H19/H20):** this op costs **79 tokens per request**
+(HELP line 52 + persona line 27; the persona also gained a 44-token activation rule, see below;
+whole tool description 2401 → 2486 chars). `lang:cost` on the same
+content: 90 tokens in dense Chinese, 38 in English — phrasing language is itself a cost knob. With
+S = 571 tokens saved per fire, break-even needs the rule to fire in ≈13.8% of requests, i.e. ~86
+rebuttal rounds in a 620-call session. So `doubt:triage` pays only in rebuttal-heavy runs; the honest
+move is a tiny persona pointer (27 tokens) instead of restating the four classes in prose.
+
+**Two activation surfaces** (measured here, and now a 44-token rule in the `soploop` persona):
+editing `cordis.patch.yml` — a preset's tool surface — takes effect for the **next new session**
+without reinstall (`list_bundles` reported 0.2.5 live, because the profile patch is re-composed per
+session). Editing `engine/*.mjs` does **not**: the plugin module is cached in the running Host
+process, so after `doubt:triage` shipped, the live tool still answered
+`sop: 无效或已裁 op: doubt:triage` until restart. A loop that self-programs and doesn't know this
+writes a false REFUTED ("my change did nothing") into its own ledger.
+
+Suite state after this change: **154 checks — 137 pass, 0 fail, 17 env-gated**; `contract.mjs` 18/18;
+`schema-check.mjs` 0 violations; `preset-check.mjs` 47/47; self-test wall time 42.8 s.
+
+Not verified: whether a stronger or weaker model actually *calls* the op at the right moment. That
+needs the same battery across models; the metric to record is call-rate × class-accuracy against
+these vectors, not the model's prose about it.
+
+## 0.2.4 — SOP Loop got the Creator tool surface
+
+`falsify` stays the prompt-only control condition; `soploop` now mounts what the built-in
+**Creator** preset (`cordis`) mounts, so a research loop can build and install things and not
+just read:
+
+- `plugin_manager` (install / enable / remove bundles and plugins) and `cordis_inspect`
+  (read-only runtime API inspection) — the two tools that make "change DSH itself" possible.
+- `skill-filesystem` + `tool-skill`, which is how the `dsh-doc` skill reaches the session. In the
+  Web profile the host `skill-filesystem` / `tool-skill` rows are **disabled on purpose** (the
+  web patch lets presets own local discovery), so a preset that does not mount them has no skill
+  catalog at all — same for `compaction`, which the Web layer also disables: before this change
+  `soploop` had **no compaction backend**.
+- `present`, `tool-todo`, `tool-ask-user`, the `planning` group (`exit_plan_mode`), the
+  `delegation` group (`subagent-control`, `subagent` with model selection/discovery,
+  `subagent_fork`, `workflow-ptc`, `workflow`), `tool-schedule`, `command-goal`.
+- `agent-instructions.maxBytes` 16384 → 65536, matching the shipped presets.
+
+Two traps found while wiring it:
+
+1. **The shipped `customSkillDirs` expression cannot be copied.** Built-in presets resolve
+   `@deepseek-ai/dsh-agent-preset` relative to `baseUrl` — their own folder inside `app.asar`. A
+   profile bundle sits under `~/.dsh/profiles/desktop/node_modules`, where plain Node resolution
+   finds no `@deepseek-ai/*` at all (measured: `MODULE_NOT_FOUND`); a throwing `!!js` in a row
+   config fails the whole composition. The row now anchors on `profileContext.installAnchor`
+   (the dsh package manifest the launcher publishes), falls back to `DSH_INSTALL_DIR` and
+   `baseUrl`, and returns `[]` when nothing resolves — a missing skill degrades, it does not break.
+2. **`tool-todo.allowParallelInProgress` is `z.boolean().required()`** — mounting the row without
+   config fails when a session selects the preset, exactly the 0.2.1 `sampleOverCapGlobResults`
+   shape. Same for `plan-mode.section`.
+
+`test/preset-check.mjs` is new. It parses this patch the way the loader does (`!!js` →
+`{__jsExpr}` → `with(ctx){eval(expr)}`) and then asserts: every mounted package resolves from the
+installation; every row's config passes that plugin's **own** schema, imported from the same
+installation; `tool-bash` / `tool-pwsh` stay mutually exclusive; the skills expression yields an
+existing directory containing `dsh-doc/SKILL.md` with `profileContext`, and `[]` when no anchor
+resolves; and every row the shipped `cordis` preset declares exists in `soploop` with the same
+`name` / `group` / `isolate` / `disabled` / config keys. It needs an asar-capable runtime:
+`ELECTRON_RUN_AS_NODE=1 "<app exe>" test/preset-check.mjs` (plain `node` cannot read `app.asar`).
+Result: **47/47 PASS**, including a negative control that the schema check really rejects an empty
+`tool-todo` config.
+
+Writing that test caught a lie in the test itself: with this js-yaml build
+`new Schema({ inherit, explicit })` drops implicit scalar types, so every `true` arrived as the
+string `"true"` and nine config checks "failed" on valid values. `.extend()` is the correct call,
+and the script now asserts `{flag: true, num: 7}` parses to a boolean and a number before it trusts
+anything else.
+
+Not verified here: the live tool list of a SOP Loop session. The composition is validated against
+real schemas, but a preset only materialises when a session selects it — check in a **new**
+session (existing sessions keep the revision they started with).
+
+One boundary worth stating: a preset carries a **tool surface**, not **permissions**. Sandbox mode
+and approval policy are session-level knobs (`workspace-write`, `danger-full-access`) owned by
+`@deepseek-ai/dsh-permission-presets`, which the Web profile keeps on the host plane; the UI's
+"new session default" writes `permission.defaultPreset` there, not per preset. A preset can mount
+its own `sandbox-policy` / `approval` row, but the enforcing seams — the `shell` executor and
+`fs-sandbox` — are host instances that an isolated preset realm cannot re-point. A SOP Loop session
+now *can* install a bundle; whether it has to ask first is still the permission mode that session
+started in.
+
 ## 0.2.3 — tool dialect stops lying, and stops costing tokens
 
 Two defects found by watching the model use the tool, not by reading the code:

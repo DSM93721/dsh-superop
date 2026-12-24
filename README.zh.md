@@ -2,8 +2,8 @@
 
 一个 DSH **bundle**，声明三个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
 外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），
-外加两个 agent 预设 `falsify` 与 `soploop`。全部在**你自己的机器**上、用**你自己的模型**运行：
-无托管服务、无账号、无遥测上报。
+外加两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 同时挂载内置**创造（Creator）模式**的工具面，
+循环里就能直接改 DSH 自己。全部在**你自己的机器**上、用**你自己的模型**运行：无托管服务、无账号、无遥测上报。
 
 > 英文概览见 [README.md](./README.md)。
 
@@ -62,9 +62,14 @@ Windows：用 `Invoke-WebRequest -Uri … -OutFile sop.tgz` 下载、`tar -xzf s
 ```bash
 dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
 # 应出现三行：tool-superop、preset-falsify、preset-soploop
-node bin/sop.mjs --selftest                           # 期望 {"pass":124,"fail":0,...}
+node bin/sop.mjs --selftest                           # 期望 {"total":154,"pass":137,"fail":0,"skippedNet":17}
 node test/contract.mjs                                # 期望 18/18 PASS
 node test/schema-check.mjs                            # 期望 violations=0
+# 预设组合体检：要能读 app.asar 的运行时，普通 node 读不了
+#   bash:       ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" test/preset-check.mjs
+#   powershell: $env:ELECTRON_RUN_AS_NODE=1; Start-Process -FilePath "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe" `
+#               -ArgumentList '"<绝对路径>\test\preset-check.mjs"' -NoNewWindow -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+# 期望 summary pass=47/47
 node test/session-check.cjs <会话 id> --silence       # 审计一条真实会话干了什么（见下）
 QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档位电池
 ```
@@ -86,8 +91,9 @@ QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档�
 | `lang:cost\|check\|fix\|pair\|calib` | 中英 token 成本、混排风格体检、无损规范化、同义对保真 | 否 | 仅当你传 `target` |
 | `sum:round\|lesson\|write` | 账本体检、候选规律抽取去重、按节幂等写入并自检 | 否 | 仅你指定的文件 |
 | `silence:gate\|calib\|dots\|policy` | 把问题路由到 DIRECT/THINK/REFUSE/CORRECT，并按电池标定 | 否 | 否 |
+| `doubt:triage` | 第二轮反馈分诊 → `HOLD`/`AUDIT`/`RESTATE`/`ADOPT-CHECK`，附实测回复 token 预算与账本出处；**不输出概率**（H16 实测自报置信 AUC 53.8＝噪声） | 否 | 否 |
 | `agent:tools\|subagents\|waste` | 实测自己的工具使用：次数、失败率、p50/p95 延迟、浪费 KB | 否 | **读会话日志，默认关闭** |
-| `sop:selftest` | 跑整套自测（124 项离线；另有若干由环境变量门控） | 否 | 否 |
+| `sop:selftest` | 跑整套自测（共 154 项，137 项离线跑；其余由环境变量门控） | 否 | 否 |
 
 批量：`{"jobs":[{"op":...,"args":{...}}, ...]}` —— 一次调用多操作，逐项返回 `ok`/`err`，只读操作并发执行。
 
@@ -99,7 +105,12 @@ QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档�
 | 行 id | 预设 id | 显示名 | 挂载内容 |
 |---|---|---|---|
 | `preset-falsify` | `falsify` | Falsify | 纯提示词证伪循环：fs、search、bash/pwsh、jobs、goal、subagent 一对、web、present、compaction（裁剪 6000/2000/800） |
-| `preset-soploop` | `soploop` | SOP Loop | 同一循环，但把 `sop` 当默认判官，并加沉默门（DIRECT / THINK / REFUSE / CORRECT） |
+| `preset-soploop` | `soploop` | SOP Loop | 同一循环，把 `sop` 当默认判官，加沉默门（DIRECT / THINK / REFUSE / CORRECT），**并等同内置创造模式的全套工具面**：`plugin_manager`、`cordis_inspect`、skill（含 `dsh-doc`）、`present`、`todo_write`、`exit_plan_mode`、`subagent`/`subagent_fork`/`workflow`、`schedule`、compaction（8192/4096/1024） |
+
+`soploop` 与内置 **Creator（创造）** 预设 `cordis` 逐行对齐：行 id、`group`/`isolate`/`disabled` 形状、
+config 键集合都一致（`test/preset-check.mjs` 每次都比对），所以这个模式里的循环可以直接装插件、
+改 DSH 自己，而不只是读。`falsify` 故意保持小工具面：它是每轮消融实验的对照组，
+两边必须有一个只吃提示词，比较才有意义。
 
 循环：`目标 → 假设 → 证伪判据 → 限时实验 → 判定 → 修正假设 → 记录`，直到目标判据被数据满足。
 账本是工作区 `LAB.md`：`## 目标` 一句可验证判据、`## 循环` 每轮一行
@@ -113,10 +124,18 @@ QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档�
 调参位置：**Plugins → Falsify / SOP Loop → compose**，或改 `cordis.patch.yml` 重装。预算那句、账本路径与
 表头都在 persona 里；要加回某个工具就补一行，例如 `- id: tool-todo` / `name: '@deepseek-ai/dsh-tool-todo'`。
 注意 Web 组合编辑器保存的会按行 id 整段替换 `config.plugins`。
+必填键别漏：`tool-fs-search.sampleOverCapGlobResults`、`tool-todo.allowParallelInProgress`、
+`plan-mode.section` 都没有回退值，而预设子行只在**会话选用该模式时**才校验——所以 `node test/preset-check.mjs`
+（需能读 app.asar 的运行时，见「验证」）把这套检查提前到离线跑，顺带核对工具面是否仍与内置 `cordis` 一致。
 
 边界：预设是提示词级的行为约束，不强制执行任何东西；唯一硬约束是每次调用的 `timeoutMs`（超时的命令交给后台
 job 而非杀掉）。目标续跑受 goal 自身轮次上限约束，证伪判据仍由模型自己给，会话 resume/fork 后目标保持解除
 状态直到人类要求继续。工具面本身的正确性请用 `sop:selftest` 验证。
+
+另一条边界：预设给的是**工具面**，不是**权限模式**。沙箱模式与审批策略（`workspace-write` /
+`danger-full-access`）是会话级旋钮，按 profile 配（Settings 里的新会话默认权限），Agent 创建时
+「选哪个 agent 预设」与「选哪个权限预设」是两条独立的轴。SOP Loop 会话现在能调 `plugin_manager`，
+但它要不要先弹批准，仍取决于该会话的权限模式。
 
 ## 思考档位与沉默：测过，不是宣称
 
@@ -200,7 +219,7 @@ cordis.patch.yml      # 一个 patch，三行插入：tool-superop、preset-fals
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
 engine/*.mjs          # math/logic/cite/mem/code/priv/web/lang/sum/silence/telemetry/api
 bin/sop.mjs           # 离线 CLI：--selftest / --batch / 单发
-test/                 # 契约、schema 子集校验、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
+test/                 # 契约、schema 子集校验、预设组合体检 preset-check、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
 locale/{en,zh}.json   # Plugins 面板显示的 bundle 标题与说明
 icon.svg              # bundle 图标
 docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）
@@ -218,6 +237,11 @@ CHANGELOG.md          # 改了什么，以及支撑它的实测数字
   无法判定的引用会抛错，并把接受形式与当前前提清单一起写进报错原文。
 - **0.2.3** —— `math:date` 参数名写错时不再静默返回未偏移的日期；长写单位（`45 days`、`miles`）直接接受；
   工具方言改为写进说明而不是让模型试错。实测效果：调用 23→16、方言错 13→4、平均 token 123→91、正确率不变。
+- **0.2.4** —— `soploop` 预设补齐内置创造模式（`cordis`）的工具面：`plugin_manager`、`cordis_inspect`、skill、
+  `present`、`todo_write`、plan mode、delegation 与 workflow、`schedule`、compaction（Web 层把宿主的这些行整行
+  禁掉了，预设不挂就等于没有——旧 `soploop` 连压缩后端都没有）。`dsh-doc` 的路径不再照抄 `baseUrl`
+  （profile 目录下解析不到 `@deepseek-ai/*`，实测 MODULE_NOT_FOUND），改锚 `profileContext.installAnchor`，
+  三级回退后拿不到就返回 `[]`：缺 skill 是降级，不是崩。新增 `test/preset-check.mjs` 守这套形状，当前 47/47。
 
 ## 许可
 

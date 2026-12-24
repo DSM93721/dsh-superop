@@ -3,10 +3,29 @@
 One DSH **bundle** declaring three plugin rows: the `sop` tool exposing ~29 operations — exact math,
 formal logic checks, anti-hallucination citation audits, external memory, real code execution,
 language/token cost, network fetch behind a privacy gate, ledger writing, and agent telemetry — plus two
-agent presets, `falsify` and `soploop`. Everything runs on **your** machine, with your model. No hosted
-service, no account.
+agent presets, `falsify` and `soploop`; from 0.2.4 `soploop` also mounts the built-in **Creator** mode's
+tool surface, so the loop can install and modify DSH itself. Everything runs on **your** machine, with
+your model. No hosted service, no account.
 
 > 中文完整说明见 [README.zh.md](./README.zh.md)，本节为英文概览。
+
+## Quick start
+
+```bash
+# DeepSeek Harness ≥ 0.3 + Node ≥ 20, then:
+dsh plugin --profile desktop add github:DSM93721/dsh-superop
+```
+
+No git transport? Download the bundle directly and add it by absolute path:
+
+```bash
+curl -L -o sop.tgz https://codeload.github.com/DSM93721/dsh-superop/tar.gz/refs/heads/main
+tar -xzf sop.tgz                                   # -> dsh-superop-main/
+dsh plugin --profile desktop add /absolute/path/to/dsh-superop-main
+```
+
+Restart the app (or use the Plugins panel), then pick **Falsify** or **SOP Loop** in the mode
+selector. Everything below is the detail: **Install**, **Verify**, and the per-op reference.
 
 ## Why
 
@@ -68,9 +87,14 @@ Prefer the CLI? Manual equivalent: add to your profile `package.json`
 ```bash
 dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
 # expect rows: tool-superop, preset-falsify, preset-soploop
-node bin/sop.mjs --selftest                           # expect: {"pass":124,"fail":0,...}
+node bin/sop.mjs --selftest                           # expect: {"total":154,"pass":137,"fail":0,"skippedNet":17}
 node test/contract.mjs                                # expect: 18/18 PASS
 node test/schema-check.mjs                            # expect: violations=0
+# Preset composition check — needs an asar-capable runtime, plain node cannot read app.asar:
+#   bash:       ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" test/preset-check.mjs
+#   powershell: $env:ELECTRON_RUN_AS_NODE=1; Start-Process -FilePath "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe" `
+#               -ArgumentList '"<abs>\test\preset-check.mjs"' -NoNewWindow -Wait -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+# expect: summary pass=47/47
 node test/session-check.cjs <session-id> --silence     # audit what a real session did (see below)
 QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # reasoning-effort battery
 ```
@@ -93,8 +117,9 @@ single tool named `sop`.
 | `lang:cost\|check\|fix\|pair\|calib` | zh/en token cost (real tiktoken or estimator), mixed-script style audit, lossless normalisation | no | only if you pass `target` |
 | `sum:round\|lesson\|write` | ledger health check, lesson extraction with dedup, section-aware idempotent append | no | only the file you name |
 | `silence:gate\|calib\|dots\|policy` | route a question to DIRECT / THINK / REFUSE / CORRECT; calibrate on a battery | no | no |
+| `doubt:triage` | classify a second-round rebuttal → `HOLD` / `AUDIT` / `RESTATE` / `ADOPT-CHECK`, with the measured reply-token budget; never emits a probability | no | no |
 | `agent:tools\|subagents\|waste` | measure your own tool usage: counts, failure rate, p50/p95 latency, wasted KB | no | **reads session logs — opt-in only** |
-| `sop:selftest` | run the whole suite (124 offline checks; more gated behind env flags) | no | no |
+| `sop:selftest` | run the whole suite (137 offline checks of 154; the rest gated behind env flags) | no | no |
 
 Batch: `{"jobs":[{"op":...,"args":{...}}, ...]}` — one call, per-item `ok`/`err`, read-only jobs run concurrently.
 
@@ -106,7 +131,12 @@ ids are unchanged from the packages this bundle absorbed, so existing session se
 | row id | preset id | roster name | what it mounts |
 |---|---|---|---|
 | `preset-falsify` | `falsify` | Falsify | prompt-only falsification loop: fs, search, bash/pwsh, jobs, goal, subagent pair, web, present, compaction (pruner 6000/2000/800) |
-| `preset-soploop` | `soploop` | SOP Loop | the same loop with `sop` as the default oracle, plus the silence gate (DIRECT / THINK / REFUSE / CORRECT) |
+| `preset-soploop` | `soploop` | SOP Loop | the same loop with `sop` as the default oracle, the silence gate (DIRECT / THINK / REFUSE / CORRECT), **and the full Creator surface**: `plugin_manager`, `cordis_inspect`, skills (`dsh-doc`), `present`, `todo_write`, `exit_plan_mode`, `subagent` / `subagent_fork` / `workflow`, `schedule`, compaction (8192/4096/1024) |
+
+`soploop` is row-for-row aligned with the built-in **Creator** preset (`cordis`) — same rows, same
+`group` / `isolate` / `disabled` shapes — so a loop in that mode can install and change DSH itself,
+not only read it. `falsify` deliberately keeps the smaller surface: it is the control condition in
+every ablation, and one of the two must stay prompt-only for the comparison to mean anything.
 
 The loop: `goal → hypothesis → refutation test → time-boxed experiment → verdict → revised hypothesis →
 journal`, repeated until the goal's criterion is satisfied by data. The journal is `LAB.md` in the
@@ -125,11 +155,20 @@ Tune either preset in **Plugins → Falsify / SOP Loop → compose**, or edit `c
 reinstall: the budget sentence lives in the persona, as do the journal path and table columns; bring a
 tool back by adding its row (for example `- id: tool-todo` / `name: '@deepseek-ai/dsh-tool-todo'`).
 A composition saved from the Web editor replaces the whole `config.plugins` list of that row by id.
+Watch the required keys: `tool-fs-search.sampleOverCapGlobResults`, `tool-todo.allowParallelInProgress`
+and `plan-mode.section` have no fallback, and a preset child with an invalid config fails only when a
+session selects the mode. `node test/preset-check.mjs` (asar-capable runtime, see **Verify**) checks all
+of it offline, including that the surface still matches the shipped `cordis` preset.
 
 Limits: the loop is prompt-level — it shapes behaviour and enforces nothing; the only hard bound is the
 per-call `timeoutMs`, which hands an overrunning command to a background job. Goal continuation is capped
 by the goal's own round limit, refutation criteria stay the model's own, and after a resume or fork the
 goal remains disarmed until a human asks to resume it. Verify the tool surface itself with `sop:selftest`.
+
+Second limit: a preset is a **tool surface**, not a **permission mode**. Sandbox mode and approval
+policy (`workspace-write` / `danger-full-access`) are session-level and configured per profile —
+an agent may select a preset and a permission preset independently. SOP Loop sessions can now call
+`plugin_manager`; whether that needs an approval prompt still depends on the session's permission mode.
 
 ## Reasoning effort and silence — measured, not asserted
 
@@ -171,9 +210,8 @@ node test/session-check.cjs <id> --require sop      # exit 1 unless the tool was
 ```
 
 ## Noise (measured, be honest about it)
-## Noise (measured, be honest about it)
 
-- Per-op in-process cost: **0.5 ms** median (`sop:selftest` 124 checks ≈ 50 s because it really spawns interpreters).
+- Per-op in-process cost: **0.5 ms** median (`sop:selftest` 154 checks, 42.8 s, because it really spawns interpreters).
 - Cold CLI: 48 ms/op → always run in-process, never shell out to it.
 - `code:*` is the only slow family (interpreter start): js ≈ 0.8 s, python ≈ 1.5 s, rust/c/java ≈ 2–3.6 s.
 - `priv:preflight` denies a `code:probe`-style full sweep; use it once, results are memoised.
@@ -223,7 +261,7 @@ cordis.patch.yml      # one patch, three inserted rows: tool-superop, preset-fal
 lib/index.js          # registers the single `sop` tool (zero host imports)
 engine/*.mjs          # math, logic, cite, mem, code, priv, web, lang, sum, silence, telemetry, api
 bin/sop.mjs           # offline CLI: --selftest / --batch / one-shot ops
-test/                 # contract, schema subset check, prune check, session-check, effort-battery, fixtures
+test/                 # contract, schema subset check, preset composition check, prune check, session-check, effort-battery, fixtures
 locale/{en,zh}.json   # bundle title and description for Plugin Manager
 icon.svg              # bundle icon
 docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md)
@@ -245,6 +283,11 @@ configuration; the two absorbed packages are no longer registered in the profile
 - **0.2.3** — `math:date` no longer returns an unshifted date when you use the wrong parameter name, and
   long unit spellings (`45 days`, `miles`) are accepted; tool dialect is documented instead of discovered.
   Measured effect: tool calls 23 → 16, dialect errors 13 → 4, mean tokens 123 → 91, accuracy unchanged.
+- **0.2.4** — the `soploop` preset carries the Creator (`cordis`) tool surface row for row: `plugin_manager`,
+  `cordis_inspect`, skills, `present`, `todo_write`, plan mode, delegation and workflow, schedule, and a
+  compaction backend (the Web profile disables the host rows, so an unmounted preset had none). The
+  `dsh-doc` skill path anchors on `profileContext.installAnchor` instead of the bundle's own `baseUrl`,
+  which cannot resolve `@deepseek-ai/*` from the profile directory. `test/preset-check.mjs` guards it.
 
 ## License
 

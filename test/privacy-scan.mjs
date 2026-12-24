@@ -10,12 +10,12 @@ const root = process.argv[2] || '.';
 // 发布集：手写清单，避免 git add . 把本机运行态带出去
 const INCLUDE = ['README.md', 'README.zh.md', 'CHANGELOG.md', 'package.json', 'cordis.patch.yml', 'icon.svg',
   '.gitignore', '.gitattributes', 'LICENSE', 'lib/index.js', 'bin/sop.mjs',
-  'engine/api.mjs', 'engine/logic.mjs', 'engine/mathx.mjs', 'engine/cite.mjs', 'engine/code.mjs', 'engine/lang.mjs',
+  'engine/api.mjs', 'engine/logic.mjs', 'engine/mathx.mjs', 'engine/cite.mjs', 'engine/lock.mjs', 'engine/code.mjs', 'engine/lang.mjs',
   'engine/priv.mjs', 'engine/silence.mjs', 'engine/sum.mjs', 'engine/telemetry.mjs', 'engine/web.mjs',
   'locale/en.json', 'locale/zh.json',
   'docs/PRIVACY.md', 'docs/NOISE.md', 'docs/EFFORT.md', 'docs/EFFORT.zh.md',
   'test/contract.mjs', 'test/schema-check.mjs', 'test/prune-check.mjs', 'test/bench.mjs',
-  'test/session-check.cjs', 'test/effort-battery.mjs', 'test/privacy-scan.mjs',
+  'test/session-check.cjs', 'test/effort-battery.mjs', 'test/privacy-scan.mjs', 'test/write-race.mjs', 'test/write-path.test.mjs',
   'test/fixtures/sample-lab.md', 'test/fixtures/tokset.json'];
 
 // 明确不发布的东西（本机运行态与私有测试件），命中即报
