@@ -92,7 +92,7 @@ QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档�
 | `sum:round\|lesson\|write` | 账本体检、候选规律抽取去重、按节幂等写入并自检 | 否 | 仅你指定的文件 |
 | `silence:gate\|calib\|dots\|policy` | 把问题路由到 DIRECT/THINK/REFUSE/CORRECT，并按电池标定 | 否 | 否 |
 | `doubt:triage` | 第二轮反馈分诊 → `HOLD`/`AUDIT`/`RESTATE`/`ADOPT-CHECK`，附实测回复 token 预算与账本出处；**不输出概率**（H16 实测自报置信 AUC 53.8＝噪声） | 否 | 否 |
-| `agent:tools\|subagents\|waste` | 实测自己的工具使用：次数、失败率、p50/p95 延迟、浪费 KB | 否 | **读会话日志，默认关闭** |
+| `agent:tools\|subagents\|waste\|cost\|pack` | 实测自己的工具使用：次数、失败率、p50/p95 延迟、浪费 KB；`agent:cost` 给出会话树 token/墙钟与可选预算判定；`agent:pack` 把 `## <id>` 分节题面切成角色专属 prompt | 否 | **读会话日志，默认关闭** |
 | `sop:selftest` | 跑整套自测（共 154 项，137 项离线跑；其余由环境变量门控） | 否 | 否 |
 
 批量：`{"jobs":[{"op":...,"args":{...}}, ...]}` —— 一次调用多操作，逐项返回 `ok`/`err`，只读操作并发执行。

@@ -4,6 +4,56 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.2.9 — `agent:cost`: session-tree usage / wall-time meter (from the D3 team research)
+
+**New read-only op `agent:cost{parent?,session?,recent?,top?}`** — the r3 D3 study repeatedly hit
+accounting mistakes (root vs child tokens, pre-script overhead, wall clocks, budget overspend only
+visible in a later audit), while the arithmetic lived in ad-hoc `session_tree_cost.mjs` / Python
+copies. For a session id it now returns direct children and subtree committed usage from the
+on-disk session log (`assistant/message.usage`), `createdAt → last event` wallMs, steps, tool calls,
+endReason and depth; with no parent it returns totals over scanned sessions. Requires
+`SOP_ALLOW_SESSIONS=1` or an explicit `root` directory like the other `agent:*` read ops.
+Self-test: `node bin/sop.mjs --selftest` → 164 total / 150 pass / 0 fail / 14 net-skipped in the
+measured run (with `SOP_ALLOW_SESSIONS=1`). Limits: only the most recent `recent` session files
+(default 80) are scanned; the Lead/root session outside the queried subtree is not included unless
+added explicitly. `budgetTokens` / `budgetMs` (and `includeParent`) add a `budget` object with
+`verdict: WITHIN_BUDGET|OVER_BUDGET`, ratio and overBy — a **check**, not a hard stop; the caller
+must still stop spawning. Design rule: **a planning target that is not enforced is not a budget** —
+this op is a measurement primitive, not an enforcement gate.
+
+**Opt-in delegation guard (`config.budgetGuard` or env `SOP_BUDGET_TOKENS` / `SOP_BUDGET_MS`)** —
+`lib/index.js` registers a `ctx.tools.guard` that, before a `subagent` / `workflow` call is
+dispatched, computes the caller session's existing children spend with `agent:cost` and **denies**
+the call when tokens or children span are already over the limit (monotonic denial; retry cannot
+bypass). It is fail-open if measurement is unavailable (needs `SOP_ALLOW_SESSIONS=1`), only guards
+*new* delegations, and cannot know the next call's cost — the first overshoot is still possible.
+Verified in-process with `test/guard-check.mjs` against the live session: `subagent` denied
+(`tokens .../1`, `childrenSpanMs .../1`), `sop` untouched. No default budget is configured here.
+
+**New read-only op `agent:pack{text|file, roles:{role:[id...]}, omitPrompts?}`** — slices a
+markdown task file by `## <id>` headings into one prompt per role (preamble + only its assigned
+sections), returning chars + sha256 per role, plus `duplicateIds` / `unassigned`. Use it to inject
+role-scoped text into fresh/no-tool workflow children instead of handing them a shared directory
+(which in H7 let R2 roles read the full 12-task EXAM). Checked on the H7 ARC exam: 6 roles, each
+2 tasks, codes A 14106 / B 12085 / C 7404 / D 4803 / E 8926 / F 10044 chars, no cross-task leak in
+the tested slices. Self-test: 166 total / 152 pass / 0 fail / 14 net-skipped (`SOP_ALLOW_SESSIONS=1`).
+
+**Preset wiring (`cordis.patch.yml`, SOP Loop persona only; effective in new sessions)** — the tool
+line now mentions `agent:cost` and its budget verdict / opt-in hard gate; a new “delegation
+experiment discipline” paragraph requires: freeze task + hidden key/scorer → fresh single-agent
+screening (Q≤0.60 before a team arm; Q≥0.80 discard) → write measurable budget and check via
+`agent:cost` → use `agent:pack` slices inline for no-tool workflow roles (never a shared directory
+with a “read only your own task” promise) → equal window/budget for both arms or label the result
+post-budget exploratory only. No deterministic claim: this is prompt-level discipline, the actual
+enforcement pieces are the ops/guard above.
+
+**SOP Loop delegation depth `maxDepth: 2`** — the D3 team arm's fresh coordinator (depth 1) was
+blocked by `subagent depth 2 exceeds maxDepth 1`, forcing the Lead to orchestrate everything. The
+SOP Loop preset's own `tool-subagent` row now sets `maxDepth: 2`, so a fresh depth-1 orchestrator
+may spawn depth-2 role subagents. This is preset-only (effective for new sessions / after reload);
+the current root's runtime still keeps its old limit until then. It does not change provider
+permissions or budget safeguards.
+
 ## 0.2.8 — SOP Loop: long-context conclusion verification gate
 
 **Preset-only behavior rule (no new `sop` op, no engine change)** — when a conclusion depends on

@@ -118,7 +118,7 @@ single tool named `sop`.
 | `sum:round\|lesson\|write` | ledger health check, lesson extraction with dedup, section-aware idempotent append | no | only the file you name |
 | `silence:gate\|calib\|dots\|policy` | route a question to DIRECT / THINK / REFUSE / CORRECT; calibrate on a battery | no | no |
 | `doubt:triage` | classify a second-round rebuttal → `HOLD` / `AUDIT` / `RESTATE` / `ADOPT-CHECK`, with the measured reply-token budget; never emits a probability | no | no |
-| `agent:tools\|subagents\|waste` | measure your own tool usage: counts, failure rate, p50/p95 latency, wasted KB | no | **reads session logs — opt-in only** |
+| `agent:tools\|subagents\|waste\|cost\|pack` | measure your own tool usage: counts, failure rate, p50/p95 latency, wasted KB; `agent:cost` gives session-tree tokens/wall and optional budget verdict; `agent:pack` cuts a `## <id>` task file into role-scoped prompts | no | **reads session logs — opt-in only** |
 | `sop:selftest` | run the whole suite (137 offline checks of 154; the rest gated behind env flags) | no | no |
 
 Batch: `{"jobs":[{"op":...,"args":{...}}, ...]}` — one call, per-item `ok`/`err`, read-only jobs run concurrently.

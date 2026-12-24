@@ -18,6 +18,7 @@ import * as W from './web.mjs';
 import * as PR from './priv.mjs';
 import * as SM from './sum.mjs';
 import * as TL from './telemetry.mjs';
+import * as PK from './pack.mjs';
 import * as LG from './lang.mjs';
 import * as SL from './silence.mjs';
 import * as DB from './doubt.mjs';
@@ -53,6 +54,8 @@ export const OPS = {
   'agent:tools': (a) => TL.tools(a || {}),
   'agent:subagents': (a) => TL.subagents(a || {}),
   'agent:waste': (a) => TL.waste(a || {}),
+  'agent:cost': (a) => TL.cost(a || {}),
+  'agent:pack': (a) => PK.pack(a || {}),
   'lang:cost': (a) => LG.cost(a),
   'lang:check': (a) => LG.check(a),
   'lang:fix': (a) => LG.fix(a),
@@ -149,6 +152,8 @@ export const HELP = [
   'sum:lesson{text,file} 候选规律抽取→相似度去重→keep/drop ；sum:write{file,section,lines,dry} 按节幂等写入并复检',
   'agent:tools{workspace,top} 实测每工具调用数/失败率/p50·p95 延迟/平均输出体积/重复调用',
   'agent:subagents 子会话计数与来源  agent:waste 重复调用折算浪费 KB',
+  'agent:cost{parent?,session?,recent?,top?,budgetTokens?,budgetMs?,includeParent?} 按会话树读 committed usage/墙钟：直接子会话+子树 token、createdAt→last event、steps/toolCalls；传 budgetTokens/budgetMs 时返回 budget{verdict,ratio,overBy}（只检查，不拦截）；需 SOP_ALLOW_SESSIONS=1',
+  'agent:pack{text|file, roles:{role:[id...]}, omitPrompts?} 把 "## <id>" 分节的题面按角色切开：每角色只得自己 ids 的前言+区块 prompt（chars/sha256）；未知名报错；用于给无工具角色 inline 注入、避免共享目录越界读',
   'lang:cost{text,enc} 真实 tiktoken 计数（不可用则估计器）＋汉字成本占比＋换语言可省百分比',
   'lang:check{text} 中英混排风格违规（半/全角标点、粘连、括注同义词、直译痕迹、长句）；lang:fix{text,target,dry} 无损规范化（校验数字/汉字/词序不变）',
   'lang:pair{zh,en} 同义中英对的成本比与保真度（数字/术语对齐）；lang:calib 估计器误差复检',
@@ -341,6 +346,10 @@ export const SESSION_TESTS = [
   ['agent-tools', () => { const r = run('agent:tools', { top: 5 }); return r.files > 0 && r.calls > 0 && r.tools[0].calls >= 1; }],
   ['agent-waste', () => typeof run('agent:waste', {}).wasteKB === 'number'],
   ['agent-subagents', () => typeof run('agent:subagents', {}).sessions === 'number'],
+  ['agent-cost', () => { const all = run('agent:cost', {}); return all.scanned >= 1 && typeof all.totalTokens === 'number'; }],
+  ['agent-cost-budget', () => { const id = process.env.DSH_SESSION_ID; if (!id) return true; const r = run('agent:cost', { parent: id, recent: 30, budgetTokens: 1, budgetMs: 1 }); return r.budget?.verdict === 'OVER_BUDGET' && r.budget.tokens.over === true; }],
+  ['agent-pack-scope', () => { const r = run('agent:pack', { text: '# Guide\n\n## T01\nAAA\n\n## T02\nBBB\n', roles: { A: ['T01'], B: ['T02'] } }); return r.roles.A.prompt.includes('AAA') && !r.roles.A.prompt.includes('BBB') && r.roles.B.prompt.includes('BBB') && !r.roles.B.prompt.includes('AAA') && r.roles.A.sha256.length === 64; }],
+  ['agent-pack-missing', () => throws(() => run('agent:pack', { text: '## T01\nAAA\n', roles: { A: ['T99'] } }))],
 ];
 export const LANG_TESTS = [
   ['code-backend-rust', async () => (await run('code:check', { lang: 'rust', code: 'fn main(){println!("{}", 6*7);}', run: true, vectors: [{ stdin: '', expectStdout: '42' }] })).vectorPass === '1/1'],

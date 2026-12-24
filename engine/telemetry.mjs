@@ -113,3 +113,104 @@ export function waste({ root = ROOT, workspace } = {}) {
   const rows = t.tools.filter((r) => r.redundant > 0).sort((a, b) => b.redundant * b.avgOut - a.redundant * a.avgOut);
   return { redundantCalls: t.redundantCalls, wasteKB: Math.round(rows.reduce((a, r) => a + r.redundant * r.avgOut, 0) / 1024), byTool: rows.map((r) => ({ name: r.name, redundant: r.redundant, avgOut: r.avgOut, wastedKB: Math.round(r.redundant * r.avgOut / 1024) })).slice(0, 10) };
 }
+
+// agent:cost — 按会话树读已提交 usage 与墙钟（只读、需显式许可）。
+// 目的：把此前反复手写、容易漏算前置脚本/root 开销的 cost 脚本，收成一个确定性 op。
+const canonId = (x) => String(x || '').replace(/^session-/, '');
+export function cost(a = {}) {
+  const root = a.root || ROOT;
+  if (!allowSessions(a.root)) throw new Error('privacy: 读会话日志需显式许可 — 设 SOP_ALLOW_SESSIONS=1 或传 root 目录');
+  const recent = Number.isFinite(Number(a.recent)) ? Number(a.recent) : 80;
+  const sinceMs = a.since ? (Number.isFinite(Number(a.since)) ? Number(a.since) : Date.parse(a.since)) : null;
+  const rows = [];
+  for (const s of sessions(root, recent)) {
+    if (a.workspace && !s.workspace.includes(a.workspace)) continue;
+    const text = load(s.file); if (!text) continue;
+    let head = null, desc = null, first = 0, last = 0, endReason = null;
+    const usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 0 };
+    const steps = new Set(), calls = new Set();
+    for (const line of text.split('\n')) {
+      if (!line) continue;
+      let o; try { o = JSON.parse(line); } catch { continue; }
+      if (o.type === 'session') { head = o; continue; }
+      if (o.type === 'subagent/descriptor') desc = o.data || desc;
+      if (o.time) { if (!first || o.time < first) first = o.time; if (o.time > last) last = o.time; }
+      if (sinceMs && o.time && o.time < sinceMs) { if (o.type === 'turn/end') endReason = o.data?.reason?.kind ?? endReason; continue; }
+      if (o.type === 'assistant/message') {
+        const u = o.data?.usage;
+        if (u) for (const k of Object.keys(usage)) usage[k] += Number(u[k] ?? 0);
+        const d = o.data || {};
+        if (typeof d.turn === 'number' && typeof d.step === 'number') steps.add(d.turn + ':' + d.step);
+      } else if (o.type === 'step/start') {
+        const d = o.data || {};
+        if (typeof d.turn === 'number' && typeof d.step === 'number') steps.add(d.turn + ':' + d.step);
+      } else if (o.type === 'tool/call') calls.add(o.data?.callId);
+      else if (o.type === 'turn/end') endReason = o.data?.reason?.kind ?? endReason;
+    }
+    if (!head) continue;
+    rows.push({
+      id: head.id, canon: canonId(head.id), parent: head.parentSession ? canonId(head.parentSession) : null,
+      label: desc?.label || desc?.name || null, createdAt: head.createdAt ?? first ?? null,
+      endedAt: last || null, wallMs: head.createdAt && last ? last - head.createdAt : null,
+      totalTokens: usage.totalTokens, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens,
+      cacheReadTokens: usage.cacheReadTokens, cacheWriteTokens: usage.cacheWriteTokens,
+      steps: steps.size, toolCalls: calls.size, endReason, depth: head.delegationDepth ?? null,
+    });
+  }
+  const byCanon = new Map(rows.map((r) => [r.canon, r]));
+  const childMap = new Map();
+  for (const r of rows) if (r.parent) { if (!childMap.has(r.parent)) childMap.set(r.parent, []); childMap.get(r.parent).push(r); }
+  const memo = new Map();
+  const subtree = (canon) => {
+    if (memo.has(canon)) return memo.get(canon);
+    const own = byCanon.get(canon)?.totalTokens ?? 0;
+    let total = own, n = byCanon.has(canon) ? 1 : 0;
+    for (const c of childMap.get(canon) || []) { const sub = subtree(c.canon); total += sub.tokens; n += sub.count; }
+    const res = { tokens: total, count: n }; memo.set(canon, res); return res;
+  };
+  const targetCanon = canonId(a.parent || a.session || null);
+  if (!targetCanon) {
+    return { root, scanned: rows.length, recent, totalTokens: rows.reduce((x, r) => x + r.totalTokens, 0), sessions: rows.length, note: 'no parent/session given: totals over scanned sessions only; pass parent=<session id> for a tree' };
+  }
+  const target = byCanon.get(targetCanon) || null;
+  const direct = (childMap.get(targetCanon) || []).slice().sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0));
+  const withSub = direct.map((c) => ({ ...c, subtreeTotalTokens: subtree(c.canon).tokens, subtreeSessions: subtree(c.canon).count }));
+  const childrenSubtree = withSub.reduce((x, c) => x + c.subtreeTotalTokens, 0);
+  const childrenOwn = withSub.reduce((x, c) => x + c.totalTokens, 0);
+  const top = Number.isFinite(Number(a.top)) ? Number(a.top) : 50;
+  const starts = withSub.map((c) => c.createdAt).filter(Boolean);
+  const ends = withSub.map((c) => c.endedAt).filter(Boolean);
+  const childrenStartAt = starts.length ? Math.min(...starts) : null;
+  const childrenEndAt = ends.length ? Math.max(...ends) : null;
+  const childrenSpanMs = childrenStartAt && childrenEndAt ? childrenEndAt - childrenStartAt : null;
+  const includeParent = !!a.includeParent;
+  const spentTokens = childrenSubtree + (includeParent && target ? target.totalTokens : 0);
+  let budget = null;
+  if (a.budgetTokens != null || a.budgetMs != null) {
+    budget = {};
+    let over = false;
+    const bt = Number(a.budgetTokens), bm = Number(a.budgetMs);
+    if (a.budgetTokens != null && Number.isFinite(bt)) {
+      over = over || spentTokens > bt;
+      budget.tokens = { limit: bt, spent: spentTokens, ratio: bt > 0 ? +(spentTokens / bt).toFixed(4) : null, over: spentTokens > bt, overBy: Math.max(0, spentTokens - bt) };
+    }
+    if (a.budgetMs != null && Number.isFinite(bm)) {
+      const msOver = childrenSpanMs != null && childrenSpanMs > bm;
+      over = over || msOver;
+      budget.ms = { limitMs: bm, spentMs: childrenSpanMs, ratio: childrenSpanMs != null && bm > 0 ? +(childrenSpanMs / bm).toFixed(4) : null, over: msOver, overByMs: childrenSpanMs != null ? Math.max(0, childrenSpanMs - bm) : null };
+    }
+    budget.includeParent = includeParent;
+    budget.verdict = over ? 'OVER_BUDGET' : 'WITHIN_BUDGET';
+    budget.note = 'measurement/check only; callers must still stop spawning themselves';
+  }
+  return {
+    root, scanned: rows.length, recent, parent: targetCanon, parentFound: !!target,
+    parentLabel: target?.label ?? null, parentTotalTokens: target?.totalTokens ?? null, parentWallMs: target?.wallMs ?? null,
+    directChildren: withSub.length, childrenOwnTokens: childrenOwn, childrenSubtreeTokens: childrenSubtree,
+    targetIncludingDescendants: subtree(targetCanon).tokens,
+    childrenStartAt, childrenEndAt, childrenSpanMs,
+    childrenTruncated: Math.max(0, withSub.length - top),
+    ...(budget ? { budget } : {}),
+    children: withSub.slice(0, top),
+  };
+}

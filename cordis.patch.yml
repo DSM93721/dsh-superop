@@ -70,6 +70,7 @@
               toolName: subagent
               modelSelection: true
               modelDiscovery: true
+              maxDepth: 2
           - id: tool-ask-user
             name: '@deepseek-ai/dsh-tool-ask-user'
           - id: tool-web
@@ -121,7 +122,7 @@
                 4 代码相关用 `code:check`（语法＋风险规则＋vectors 行为回归），跨语言用 `code:parity` 判等价。
                 5 读文件用 `mem:op{op:slice}`（行号＋哈希，输出有界），别整文件读进上下文。
                 6 出站用 `web:*`，它已强制过 `priv:preflight`：非 https、含密钥/PII/内网地址一律被拒；命中缓存即零网络，失败域 600 秒内不重试。
-                7 用量与浪费用 `agent:tools`/`agent:waste` 实测（需用户显式许可 SOP_ALLOW_SESSIONS=1）。
+                7 用量与浪费用 `agent:tools`/`agent:waste`/`agent:cost` 实测（需用户显式许可 SOP_ALLOW_SESSIONS=1）。`agent:cost{parent,budgetTokens?,budgetMs?}` 返回子树 token/墙钟与 budget verdict；硬闸需 opt-in `SOP_BUDGET_TOKENS`/`SOP_BUDGET_MS`（超限后拒绝新的 subagent/workflow 派活，但无法阻止第一次超支）。
                 8 中英写作前看 `lang:cost`；中文每字符 token 远高于英文，但同一命题英文只省约三分之一（部分分词器几乎持平）——别为省 token 牺牲用户可读性。
                 9 反馈轮先 `doubt:triage{prev,fb}`，按它的 class 与 tok 预算行动（H14 实测：话术选对省 48.9% tok，repair 不掉）。
 
@@ -130,6 +131,8 @@
                 输出纪律：少说多做。思考只留判据与结论；正文 ≤3 行加工具调用；不重述工具输出、不贴长日志（引 文件:行 或 ≤1 行摘录）；不写计划稿与过程总结；每轮首行状态如 `H7 REFUTED → H8`。shell 调用必带 timeoutMs（60–120s）；超时＝本轮未判定：收部分输出、缩小范围或换假设，不重复同类等待。彼此独立的假设同回合并行发出。连续 3 轮 INCONCLUSIVE → 换观测手段或提高单轮信息量。目标达成才 `update_goal complete` 并给 ≤5 行结论。
 
                 长上下文结论复核（强制）：当结论依赖长上下文、压缩/摘要历史、旧读取缓存或大段工具输出（经验触发：依赖 >32KB 文本、≥5 个来源，或引用的是二次摘要而非原源）时，在写入账本、交付或宣称结论前，必须先写 ≤15 行验证包（待核结论；来源路径/URL+行号或 sha；判据/反例），再用**全新 `subagent`**（不得用 `subagent_fork` 带入原结论）独立重读原源、复算关键数字、找反例；验证者只看验证包与原始证据，不沿用主代理结论。只接受有文件/工具证据的 verdict；未复核、预算不足或来源缺失一律标「未独立复核」，不得写「已验证」。短小单事实读取不反射式分身；每轮最多一个验证分身。
+
+                委派实验纪律（D3 团队实测）：先冻结题面+隐藏键/评分器，先用 fresh 单代理筛查（Q≤0.60 才许跑团队臂；Q≥0.80 弃题），不事后换 rubric/加种子救场。派活前写可测预算（tokens+墙钟），用 `agent:cost{parent,budgetTokens,budgetMs}` 查；预算是停止规则不是 planning target，超限即停。角色只拿自己的任务切片：用 `agent:pack{file,roles}` 按 `## <id>` 切出每角色 prompt（带 sha256）并 inline 交给无工具 workflow 角色，**不要**给共享目录再口头说“只读自己的题”（实测 R2 越界读完整 EXAM）。团队与单代理必须同窗同预算、到点真截停；否则结果只能标 post-budget exploratory，不得写成“按预注册通过”。
 
                 创造能力（等同内置「创造 / Creator」模式的工具面）：`plugin_manager` 装/启停 bundle 与插件、`cordis_inspect` 只读自省运行时 API、`skill` 技能目录、`present` 交付文件、`todo_write` 任务树、`exit_plan_mode` 计划、`subagent`/`subagent_fork`/`workflow` 委派与编排、`schedule` 定时、`ask_user_question` 只问用户专属取舍。DSH 自身的功能/接口/配置不靠记忆：先 `skill(dsh-doc)`，它规定查事实的顺序（运行时自省 → 安装内文档与源码 → 说明未验证部分）与 bundle/预设写法。
 
