@@ -191,3 +191,50 @@ export function unit(qty, from, to) {
   const v = typeof qty === 'string' ? fromStr(qty) : qty;
   return { family: hit[0], from, to, value: toStr(div(mul(v, t[nf]), t[nt]), 12) };
 }
+
+// —— 配对符号置换检验（H54/H55/H56 三度在 numpy 里手写，现收进 math:permtest）——
+// 单样本 sign-flip permutation test：统计量 mean(d)，H0 mean(d)=0，符号置换下分布关于 0 对称。
+// d 来自 xs（已算好的配对差）或 a,b（d=a[i]-b[i]）；alternative: greater/less/two-sided。
+// p 为 Monte Carlo 估计（P 次随机符号翻转）；p=0 表示 P 次翻转无一次达到观察统计量（即 p<1/P）。
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export function permtest(a = {}) {
+  let d;
+  if (a.xs !== undefined) {
+    if (!Array.isArray(a.xs) || !a.xs.length) throw new Error('math:permtest needs xs: number[] 或 a[],b[]');
+    d = a.xs.map((x) => fromStr(x));
+  } else {
+    if (!Array.isArray(a.a) || !Array.isArray(a.b) || a.a.length !== a.b.length || !a.a.length) throw new Error('math:permtest needs a,b 同长非空数组（或 xs=配对差）');
+    d = a.a.map((x, i) => sub(fromStr(x), fromStr(a.b[i])));
+  }
+  const n = d.length;
+  const alt = String(a.alternative || 'greater');
+  if (alt !== 'greater' && alt !== 'less' && alt !== 'two-sided') throw new Error('math:permtest alternative: greater|less|two-sided');
+  const P = Math.max(1, Math.min(1000000, Math.trunc(Number(a.P ?? a.permutations ?? 20000) || 20000)));
+  const seed = Number(a.seed ?? 0) >>> 0;
+  const total = d.reduce(add, 0n);
+  const mean = div(total, fromStr(String(n)));
+  const rnd = mulberry32(seed);
+  let cnt = 0;
+  for (let k = 0; k < P; k++) {
+    let s = 0n;
+    for (let i = 0; i < n; i++) s = rnd() < 0.5 ? sub(s, d[i]) : add(s, d[i]);
+    const hit = alt === 'greater' ? (cmp(s, total) >= 0) : alt === 'less' ? (cmp(s, total) <= 0) : (absb(s) >= absb(total));
+    if (hit) cnt++;
+  }
+  return {
+    n,
+    mean: toStr(mean, 12),
+    p: toStr(div(fromStr(String(cnt)), fromStr(String(P))), 12),
+    alternative: alt, P, seed,
+    n_pos: d.filter((x) => cmp(x, 0n) > 0).length,
+    n_neg: d.filter((x) => cmp(x, 0n) < 0).length,
+  };
+}
