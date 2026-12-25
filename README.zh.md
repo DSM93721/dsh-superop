@@ -1,6 +1,6 @@
 # dsh-superop（`sop`）— DeepSeek Harness 的确定性外置工具面与证伪循环预设（中文说明）
 
-一个 DSH **bundle**，声明四个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
+一个 DSH **bundle**，声明五个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
 外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），
 外加实验性 **REL-0** 工具（`rel_bind`、`rel_verify`、`rel_status`、`rel_submit`、`rel_metrics`）做 soft 自缚闸门与确定性数字自我镜像；
 以及两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 挂载内置**创造（Creator）模式**工具面。
@@ -245,7 +245,7 @@ rm -rf ~/.dsh/sop          # 一并删除记忆与网络缓存
 ## 目录结构
 
 ```
-cordis.patch.yml      # 一个 patch，四行插入：tool-superop、tool-rel-0、preset-falsify、preset-soploop
+cordis.patch.yml      # 一个 patch，五行插入：tool-superop、tool-rel-0、tool-control、preset-falsify、preset-soploop
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
 lib/rel/*.js          # 实验性 REL-0 工具、soft 承诺账/闸门与数字遥测
 lib/control/*.js      # 默认关闭的实验性控制行（加固的 C04b 树预算监控）

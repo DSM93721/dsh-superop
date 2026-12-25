@@ -1,6 +1,6 @@
 # dsh-superop (`sop`) — deterministic tool surface and falsification presets for DeepSeek Harness
 
-One DSH **bundle** declaring four plugin rows: the `sop` tool exposing ~29 operations — exact math,
+One DSH **bundle** declaring five plugin rows: the `sop` tool exposing ~29 operations — exact math,
 formal logic checks, anti-hallucination citation audits, external memory, real code execution,
 language/token cost, network fetch behind a privacy gate, ledger writing, and agent telemetry — plus the
 experimental **REL-0** tools (`rel_bind`, `rel_verify`, `rel_status`, `rel_submit`, `rel_metrics`) for
@@ -300,7 +300,7 @@ Removing the bundle takes the tool and both presets with it.
 ## Layout
 
 ```
-cordis.patch.yml      # one patch, four inserted rows: tool-superop, tool-rel-0, preset-falsify, preset-soploop
+cordis.patch.yml      # one patch, five inserted rows: tool-superop, tool-rel-0, tool-control, preset-falsify, preset-soploop
 lib/index.js          # registers the single `sop` tool (zero host imports)
 lib/rel/*.js          # experimental REL-0 tools, soft commitment ledger/gates and numeric telemetry
 lib/control/*.js      # default-off experimental control row (hardened C04b tree-budget monitor)
