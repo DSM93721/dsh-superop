@@ -20,6 +20,6 @@ This is a research prototype, not an OS sandbox. The plugin assumes it is instal
 
 ## Configuration
 
-The bundle patch supplies `{}`. Environment variables for an isolated run: `REL_WORKSPACE_ROOT`, `REL_STATE_DIR`, `REL_METRICS_DIR`, `REL_ALLOW_EMPTY_SUBMIT=1`, `REL_ALWAYS_SUBMIT=1`, `REL_MAX_STEER`, `REL_SILENCE_MS`, `REL_GUIDANCE=0`.
+The bundle patch supplies `{}`. Environment variables for an isolated run: `REL_WORKSPACE_ROOT`, `REL_STATE_DIR`, `REL_METRICS_DIR`, `REL_ALLOW_EMPTY_SUBMIT=1`, `REL_ALWAYS_SUBMIT=1`, `REL_MAX_STEER`, `REL_REQUIRE_METRICS=1` (optional close gate: steer once when no `rel_metrics` call was recorded), `REL_MAX_METRICS_STEER`, `REL_SILENCE_MS`, `REL_GUIDANCE=0`.
 
 Default workspace root is the Host process cwd. Default state is under the OS temp directory. The ledger is a sidecar keyed by session id; it can be reloaded by the same session id, but it is not part of the session log.

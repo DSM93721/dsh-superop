@@ -4,6 +4,16 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.3.1 — REL-0 optional metrics close gate (R2b-fix)
+
+Adds opt-in `REL_REQUIRE_METRICS=1` (and `REL_MAX_METRICS_STEER`, default 1): if a session closes
+without ever calling `rel_metrics`, `agent/turn-stopping` steers one extra step asking the model to read
+the exact snapshot and restate its numbers. Motivated by R2b: in an isolated SelfAudit pilot the
+metrics-assisted arm was fully correct in 2/3 runs, and the failing run simply never invoked the
+available `rel_metrics`; prompt-only was 0/3 with token fields reported as null. The nudge cannot retract
+an already-visible draft and remains a soft, capped close gate, not an OS boundary. Existing `sop`
+operations and presets unchanged.
+
 ## 0.3.0 — experimental REL-0: soft self-binding gates + numeric self-mirror
 
 Adds a fourth Host row, `tool-rel-0` (`lib/rel/index.js`), as an **experimental research prototype**.

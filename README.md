@@ -126,7 +126,7 @@ is used; existing `sop` calls do not go through its gate.
 
 Batch: `{"jobs":[{"op":...,"args":{...}}, ...]}` — one call, per-item `ok`/`err`, read-only jobs run concurrently.
 
-### Experimental REL-0: self-binding gates + numeric self-mirror (0.3.0)
+### Experimental REL-0: self-binding gates + numeric self-mirror (0.3.0+)
 
 The bundle mounts a second Host plugin row, `tool-rel-0` (`lib/rel/index.js`). It adds five tools:
 `rel_bind` declares task-specific deterministic checks (currently `file_exists`, `file_contains`) over
@@ -138,6 +138,7 @@ topology, answer-surface signals, REL events, and observable silence proxies (fi
 reasoning-stream chars, silent steps, and `sop silence:gate` route counts). Hidden activations or private
 chain-of-thought are explicitly listed as unmeasured, not estimated. A `turn-stopping` listener may
 steer an additional step after free text is published; it cannot retract published text.
+0.3.1 adds the opt-in `REL_REQUIRE_METRICS=1` close gate (one steer when `rel_metrics` was never called) so the numeric mirror is not merely available but requested before closing.
 
 **Soft boundary:** this is an experimental research prototype. The ledger is a sidecar under the OS temp
 state directory by default; a model with full filesystem/profile access can tamper with the linked

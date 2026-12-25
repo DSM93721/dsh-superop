@@ -99,7 +99,7 @@ REL 行在未使用 REL 工具或承诺前保持惰性，现有 `sop` 调用不�
 
 批量：`{"jobs":[{"op":...,"args":{...}}, ...]}` —— 一次调用多操作，逐项返回 `ok`/`err`，只读操作并发执行。
 
-### 实验性 REL-0：自缚闸门与数字自我镜像（0.3.0）
+### 实验性 REL-0：自缚闸门与数字自我镜像（0.3.0+）
 
 本 bundle 新增第二个 Host 插件行 `tool-rel-0`（`lib/rel/index.js`），提供五个工具：`rel_bind` 选定任务特异的
 确定性检查（目前 `file_exists`、`file_contains`）与受闸门约束的工具；`rel_verify` 记录证据并返回 typed failure；
@@ -107,6 +107,7 @@ REL 行在未使用 REL 工具或承诺前保持惰性，现有 `sop` 调用不�
 token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/工具时延、Unicode 字符数、工作量、工具/工作流计数、
 回答表层逻辑信号、REL 事件计数，以及可观测的沉默代理指标（首字延迟、推理流字符、静默步骤、`sop silence:gate` 路由分布）。
 隐藏激活或私有思维链明确列为未测，不冒充估计。`turn-stopping` 监听器可在文本已发布后 steer 追加一步，但不能撤回已发文字。
+0.3.1 新增 opt-in `REL_REQUIRE_METRICS=1` 收尾闸门（本会话没调用过 `rel_metrics` 时 steer 一次），让数字镜像不只是“可用”，还会在收尾前被要求读取。
 
 **soft 边界：**这是实验性研究原型。账本默认是 OS 临时目录下的 sidecar；若模型有完整文件系统/profile 权限，它可以改插件、账本或环境变量。
 它不是 OS 沙箱。用于可审计实验时，请安装到隔离 CLI profile 并设置 `REL_STATE_DIR` / `REL_METRICS_DIR`，详见 [docs/REL-0.md](docs/REL-0.md)。
