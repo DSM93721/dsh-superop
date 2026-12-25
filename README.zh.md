@@ -115,7 +115,7 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 它不是 OS 沙箱。用于可审计实验时，请安装到隔离 CLI profile 并设置 `REL_STATE_DIR` / `REL_METRICS_DIR`，详见 [docs/REL-0.md](docs/REL-0.md)。
 本工作区的 DSH 后端没有最终自由文本提交前钩子，因此不要宣称能拦截直接输出的最终答案；在外层不可写 profile/OS 边界补齐前，REL 只能叫 **soft 自我约束**。
 
-**研究状态（2026-12-25）：**机制测试通过，但任务效能未被确认；外层不可写 profile/OS 边界（G3）仍缺。小样本 BudgetReply pilot 中 prompt-only 1/3、仅反馈 2/3、固定外部闸门 3/3、自选绑定预留 3/3——固定外部强制在这一窄任务上有帮助，但 S 未优于 F。storageDomain 探针还发现默认 `single` layout 在跨进程并发写时会丢更新，因此插件仍使用 JSON sidecar 账本。不要把这些 pilot 写成强自控或 REL 任务效能证据。详见 [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md)。
+**研究状态（2026-12-25）：**机制测试通过，但任务效能未被确认；外层不可写 profile/OS 边界（G3）仍缺。小样本 BudgetReply pilot 中 prompt-only 1/3、仅反馈 2/3、固定外部闸门 3/3、自选绑定预留 3/3——固定外部强制在这一窄任务上有帮助，但 S 未优于 F。storageDomain 探针还发现默认 `single` layout 在跨进程并发写时会丢更新，因此插件仍使用 JSON sidecar 账本。不要把这些 pilot 写成强自控或 REL 任务效能证据。研究侧另有一个 C04b 树预算监控完成加固（M1–M3 单测 18/18；一次预注册两子 E2E 以 cap40000 通过 trigger→inject→ack→final 并落 sidecar）。该 opt-in monitor **不随本 bundle 发布**，状态为单写者，不是多进程事务。详见 [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md)；结果：https://github.com/DSM93721/rel-self-governance/blob/main/c04b-tree/C04B-TREE-HARDENING-RESULTS.md 。
 
 ## 两个 agent 预设
 
