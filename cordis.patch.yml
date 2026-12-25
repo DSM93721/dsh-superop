@@ -26,6 +26,12 @@
       config:
         enabled: false
 
+    # 1e) Algedonic advisory（实验性，默认关闭）：可信事件→短异常 digest→最近祖先/root；不自动停止
+    - id: tool-algedonic
+      name: './lib/algedonic/index.js'
+      config:
+        enabled: false
+
     # 2) 预设 `falsify`：纯提示词证伪循环，不依赖 sop —— 原 @local/dsh-falsify-mode
     - id: preset-falsify
       name: '@deepseek-ai/dsh-agent-preset'

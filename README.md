@@ -1,13 +1,15 @@
-# dsh-superop (`sop`) — deterministic tool surface and falsification presets for DeepSeek Harness
+# dsh-superop (`sop`) — deterministic tools and control plugins for DeepSeek Harness
 
-One DSH **bundle** declaring six plugin rows: the `sop` tool exposing ~29 operations — exact math,
-formal logic checks, anti-hallucination citation audits, external memory, real code execution,
-language/token cost, network fetch behind a privacy gate, ledger writing, and agent telemetry — plus the
-experimental **REL-0** tools (`rel_bind`, `rel_verify`, `rel_status`, `rel_submit`, `rel_metrics`) for
-soft self-binding gates and deterministic numeric self-mirroring. It also declares two agent presets,
-`falsify` and `soploop`; from 0.2.4 `soploop` mounts the built-in **Creator** mode's tool surface, so the
-loop can install and modify DSH itself. Everything runs on **your** machine, with your model. No hosted
-service, no account.
+One DSH **bundle** for deterministic tooling, runtime control, and agent observability. It exposes the
+`sop` tool (~29 operations: exact math, formal logic checks, citation audits, memory, code execution,
+language/token cost, privacy-gated web, ledgers, and telemetry), the experimental **REL-0** self-binding
+and metrics tools, **default-off** `tool-control` tree-budget monitoring, **default-off**
+`tool-algedonic` exception advisories (bounded pre-step digest + ACK), and **default-off**
+`tool-blackboard` claim/notes/complete coordination. Two agent presets (`falsify`, `soploop`) are
+included; `soploop` also mounts the built-in Creator tool surface. Search terms: DSH plugin, DeepSeek
+Harness, Cordis, algedonic, runtime control, budget alarm, observability, exception monitoring,
+multi-agent, blackboard, falsification loop. Everything runs on **your** machine, with your model; no
+hosted service or account.
 
 > 中文完整说明见 [README.zh.md](./README.zh.md)，本节为英文概览。
 
@@ -159,6 +161,10 @@ The experimental `tool-control` row (`lib/control/index.js`) is an opt-in proces
 ### Experimental blackboard row: claim/notes/complete (0.5.0+, default off)
 
 The experimental `tool-blackboard` row (`lib/blackboard/index.js`) is inert until `config.enabled: true` (with `dir`, and optionally `tasks` to initialize a fresh board). It then exposes `claim_task`, `board_list`, `board_note_read`, `board_note_write` (compare-and-swap) and owner-only `complete_task`. It is a local shared-file coordination prototype, not a lease/security/quality claim; C06b showed natural-language teams already handle simple tasks, and only the no-message lower bound separated the board. See [docs/BLACKBOARD.md](docs/BLACKBOARD.md).
+
+### Experimental algedonic advisory row: exception-first monitoring (0.7.0+, default off)
+
+The `tool-algedonic` row (`lib/algedonic/index.js`) is an **advisory** runtime exception channel, disabled by default. When explicitly enabled it observes trusted session events, applies deterministic rules for repeated tool calls, fatal tool-error streaks (known business rejections such as `already-claimed` are not fatal), and step token spikes, queues each exception for the nearest live parent or root, and injects at most `k` compact `ALGEDONIC DIGEST` messages at that agent's next pre-step. It exposes `algedonic_ack` and writes a JSONL audit log plus a local single-writer pending/seen/acked sidecar. It does **not** automatically stop, restart, or reassign work. See [docs/ALGEDONIC.md](docs/ALGEDONIC.md) for configuration, event semantics, Phase 0 replay findings, and the single-root Phase 1 smoke boundary.
 
 ### Read-only review skill: `c03a-review`
 

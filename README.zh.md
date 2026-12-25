@@ -125,6 +125,10 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 
 实验性 `tool-blackboard` 行（`lib/blackboard/index.js`）默认惰性；只有 `config.enabled: true`（并给 `dir`，可选 `tasks` 初始化新板）才注册 `claim_task`、`board_list`、`board_note_read`、`board_note_write`（CAS）和仅 owner 可用的 `complete_task`。它是本地共享文件协调原型，不是租约/安全/质量承诺；C06b 显示简单任务自然语言团队也能 clean，只有无消息下界才分出黑板差异。详见 [docs/BLACKBOARD.md](docs/BLACKBOARD.md)。
 
+### 实验性 algedonic 咨询行：异常优先监控（0.7.0+，默认关闭）
+
+`tool-algedonic` 行（`lib/algedonic/index.js`）是**只咨询、不自动执行**的运行时异常通道，默认关闭。显式启用后，它观察可信会话事件，按确定性规则识别重复工具调用、致命工具错误连击（`already-claimed` 等已知业务拒绝不算 fatal）与单步 token 突增，把异常排队给最近的 live 父代理或 root，并在该代理下一 pre-step 至多注入 `k` 条紧凑 `ALGEDONIC DIGEST`；暴露 `algedonic_ack`，写 JSONL 审计日志与本地单写者 pending/seen/acked sidecar。它不会自动停止、重启或改派任务。详见 [docs/ALGEDONIC.md](docs/ALGEDONIC.md) 中的配置、事件语义、Phase 0 回放发现与单 root Phase 1 smoke 边界。
+
 ### 只读审阅 skill：`c03a-review`
 
 `skills/c03a-review/SKILL.md` 由 SOP Loop 的 `skill-filesystem` 挂载，是给**人工或独立 rater** 的只读清单（S/D/G/R/M/O_obs/T；1/0/UNKNOWN+证据）。它不自动评分、不作为闸门；κ=1.00 只在 15 份校准样本（含 10 份构造稿）成立，不外推任意真实论文。可直接阅读或在 SOP Loop 用 `skill` 加载；不要把它变成自评工具。

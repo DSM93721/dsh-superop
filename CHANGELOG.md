@@ -4,6 +4,29 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.7.0 — default-off algedonic exception advisory row
+
+Adds a new **default-disabled** Host row, `tool-algedonic` (`lib/algedonic/index.js`), translating the
+CALG heritage mechanism into an advisory runtime channel. Explicitly enabled, it observes trusted
+`session/event` tool/usage events, applies deterministic rules in `lib/algedonic/rules.js`
+(`REPEATED_TOOL_CALL`, fatal-only `TOOL_ERROR_STREAK`, `STEP_TOKEN_SPIKE`), queues exceptions to the
+nearest live parent/fallback root, injects at most `k` compact `ALGEDONIC DIGEST` lines at the next
+pre-step, exposes `algedonic_ack`, and writes a JSONL audit log plus a single-writer
+pending/seen/acked sidecar. It never auto-stops/restarts/reassigns; default is inert (zero tools,
+listeners, or files). Known business rejections such as `claim_task already-claimed` are `fatal=false`
+and do not count as error streaks.
+
+Measured locally: algedonic `rules.test.mjs` 7/7 + `row.test.mjs` 5/5; combined control+algedonic suite
+36/36 at release validation. Phase 0 offline replay over 35 existing sessions (221 tool calls, 117
+usage steps) found 48 explicit failures all benign `already-claimed`; naive error-streak rules fired
+on two normal worker sessions, fatal classification produced zero triggers; a 15000 token threshold
+fired on five normal long-context root steps and 20000 produced none in that corpus. Original Phase 1
+smoke was REFUTED (test patch omitted `tool-superop`, no sop calls) and preserved; new Phase 1B smoke
+mounted `tool-superop` and passed 10/10 frozen checks in one root session: two identical sop calls →
+`ALG:REPEATED_TOOL_CALL:e7cba827` → one digest → `algedonic_ack` ACK ok → `ALGE_ACKED` (exit 0,
+28.318s). This is mechanism-only, not LLM quality/token reduction/production safety. See
+[docs/ALGEDONIC.md](docs/ALGEDONIC.md).
+
 ## 0.5.0 — default-off blackboard row + read-only C03a review skill
 
 Adds a sixth Host row, `tool-blackboard` (`lib/blackboard/index.js`), **default
