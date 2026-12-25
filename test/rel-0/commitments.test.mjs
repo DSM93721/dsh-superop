@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SessionLedger, checkCondition } from '../../lib/rel/commitments.js';
@@ -93,6 +93,21 @@ test('metric_min commitment reads the current REL counters and gates submission'
     const submitted = ledger.submit();
     assert.equal(submitted.ok, true);
     assert.equal(ledger.commitments[0].status, 'verified');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('ledger save leaves no temp files and survives repeated atomic replaces', () => {
+  const root = mkdtempSync(join(tmpdir(), 'rel-ledger-tmp-'));
+  try {
+    writeFileSync(join(root, 'a.txt'), 'x');
+    const file = join(root, 'ledger.json');
+    const ledger = new SessionLedger({ id: 's-tmp', workspaceRoot: root, filePath: file });
+    ledger.bind([{ kind: 'file_exists', path: 'a.txt' }]);
+    for (let i = 0; i < 20; i++) ledger.save();
+    assert.deepEqual(readdirSync(root).filter((n) => n.endsWith('.tmp')), []);
+    assert.equal(new SessionLedger({ id: 's-tmp', workspaceRoot: root, filePath: file }).loadedFromDisk, true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

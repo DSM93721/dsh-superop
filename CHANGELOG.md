@@ -4,6 +4,16 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.3.3 — REL-0 ledger writes: unique temp names + transient retry
+
+Motivated by the C06a/C06b concurrency probes and the R5a storage-domain result: Windows
+replace operations can transiently fail with `EPERM`/`EACCES`/`EBUSY`, and a fixed `.tmp` name
+let concurrent/restarted writers share scratch state. `SessionLedger.save()` now uses a unique
+temp filename per write and retries only those transient fs errors (6 attempts, short sync backoff),
+cleaning up the temp file on failure. This is **not** a cross-process transaction and does not
+merge two writers' in-memory ledgers; REL task efficacy and the G3 non-writable boundary are
+unchanged. REL unit tests at 0.3.3: 8 pass (added repeated-replace/no-temp-left test).
+
 ## Unreleased — research status notes (2026-12-25, docs only)
 
 README and REL-0 docs now state the current evidence boundary: mechanism-level tests pass, task efficacy is unconfirmed, G3 external non-writable boundary is missing, storageDomain default-layout concurrent updates lost one write in a probe, and BudgetReply fixed-gate 3/3 vs self-bound S 3/3 did not favor S. No runtime code changed in this documentation commit.

@@ -7,12 +7,14 @@ This file records what the research currently supports for the experimental REL-
 - Soft runtime gates, typed verify/deny feedback, `rel_submit`, optional close-gate steering, and numeric self-mirroring work in isolated headless sessions.
 - The turn-closing gate cannot retract free text already published; close-gate steering is capped.
 - `ctx.storageDomain` probes showed durable read-back after process restart, acknowledged-write crash survival, `already-open` on duplicate open, reopen after close, and forked child sessions not inheriting the parent's session-keyed record. See the research mirror's `r5a/storage-probe` results.
+- Since 0.3.3, `SessionLedger.save()` uses a unique temporary filename and retries only transient Windows fs-sharing errors (`EPERM`/`EACCES`/`EBUSY`), cleaning up on failure. This addresses observed C06a/C06b transient replace failures; it is not a cross-process transaction, does not merge concurrent in-memory ledgers, and does not change REL efficacy.
 
 ## Not established
 
 - No task-efficacy confirmation for REL. Earlier CounterRun-24 and PolicyShift prompt-only arms scored 3/3; two H2 pilots had F and S both 3/3. Small BudgetReply pilots had P 1/3, feedback-only R 2/3, a fixed external gate 3/3, and a self-bound reserve S 3/3 — no evidence that S beats F.
 - No strong “self-control” claim. The external non-writable profile/OS boundary (G3) has not been built in the current environment; a model with equivalent OS access can still tamper with the soft ledger or plugin.
 - `storageDomain` is not yet the shipped ledger backend. Tests showed its default `single` layout lost one of two concurrent cross-process writes; `per-record` preserved different keys in a follow-up. No same-key transaction proof exists.
+- The JSON sidecar's retry/unique-temp fix is single-write robustness only; two processes still load/save independently and the last writer can overwrite the other. Do not treat it as a concurrent ledger or use it for multi-writer proof.
 - The forked child session does not automatically inherit a parent ledger keyed by session id; any recursive governance must explicitly pass the parent commitments and provide full-tree attribution.
 
 Full ledger, preregistrations, counterexamples, and the costed backlog:

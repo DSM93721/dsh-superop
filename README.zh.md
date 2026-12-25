@@ -109,6 +109,7 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 隐藏激活或私有思维链明确列为未测，不冒充估计。`turn-stopping` 监听器可在文本已发布后 steer 追加一步，但不能撤回已发文字。
 0.3.1 新增 opt-in `REL_REQUIRE_METRICS=1` 收尾闸门（本会话没调用过 `rel_metrics` 时 steer 一次），让数字镜像不只是“可用”，还会在收尾前被要求读取。
 0.3.2 新增 `metric_min` 承诺（例如提交前要求 `metricsCalls >= 1`）及 `REL_FIXED_COMMITMENTS` / `REL_FIXED_ONLY=1`，用于把外部固定检查表 F 与行动者自选检查器 S 对齐比较。
+0.3.3 用唯一临时文件名与 Windows 暂时性重试加固账本写入；不是跨进程事务，也不合并多写者账本。
 
 **soft 边界：**这是实验性研究原型。账本默认是 OS 临时目录下的 sidecar；若模型有完整文件系统/profile 权限，它可以改插件、账本或环境变量。
 它不是 OS 沙箱。用于可审计实验时，请安装到隔离 CLI profile 并设置 `REL_STATE_DIR` / `REL_METRICS_DIR`，详见 [docs/REL-0.md](docs/REL-0.md)。
