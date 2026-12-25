@@ -54,3 +54,45 @@ test('control row mounts the tree monitor when explicitly enabled and restores e
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('control row settledOnly=true defers while a child is active, emits after child turn/end, and restores env', async () => {
+  const { dir, tools, handlers, ctx } = fixture();
+  const saved = process.env.C04B_TREE_SETTLED_ONLY;
+  const alarmLog = join(dir, 'settled-alarm.jsonl');
+  const treeLog = alarmLog + '.tree.jsonl';
+  try {
+    await control.apply(ctx, { enabled: true, cap: 10, taskId: 'row-settled', alarmLog, settledOnly: true });
+    assert.equal(process.env.C04B_TREE_SETTLED_ONLY, saved);
+    assert.ok(tools.has('alarm_emit') && tools.has('alarm_ack'));
+    for (const fn of handlers.get('session/event')) {
+      await fn({ id: 'root-1', header: {} }, { type: 'assistant/message', seq: 1, data: { step: 1, turn: 1, usage: { totalTokens: 5 } } });
+      await fn({ id: 'child-a', header: { origin: 'subagent', parentSession: 'root-1' } }, { type: 'assistant/message', seq: 2, data: { step: 1, turn: 1, usage: { totalTokens: 6 } } });
+    }
+    let decision = { kind: 'enter', messages: [] };
+    for (const fn of handlers.get('agent/pre-step')) {
+      decision = await fn({ agent: { id: 'root-1', session: { id: 'root-1', header: {} } }, step: 2, turn: 1 }, async () => decision);
+    }
+    assert.equal(decision.messages.length, 0);
+    assert.equal(readFileSync(treeLog, 'utf8').includes('"kind":"tree.defer"'), true);
+    for (const fn of handlers.get('session/event')) {
+      await fn({ id: 'child-a', header: { origin: 'subagent', parentSession: 'root-1' } }, { type: 'turn/end', seq: 3, data: { turn: 1 } });
+    }
+    decision = { kind: 'enter', messages: [] };
+    for (const fn of handlers.get('agent/pre-step')) {
+      decision = await fn({ agent: { id: 'root-1', session: { id: 'root-1', header: {} } }, step: 3, turn: 1 }, async () => decision);
+    }
+    assert.equal(decision.messages.length, 1);
+    assert.match(decision.messages[0].content[0].text, /^C04A ALARM id=BUDGET_BREACH:row-settled:2:/);
+    assert.equal(readFileSync(alarmLog, 'utf8').includes('"settledOnly":true'), true);
+  } finally {
+    if (saved === undefined) delete process.env.C04B_TREE_SETTLED_ONLY; else process.env.C04B_TREE_SETTLED_ONLY = saved;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('control row rejects a non-boolean settledOnly value', async () => {
+  const { dir, ctx } = fixture();
+  try {
+    await assert.rejects(() => control.apply(ctx, { enabled: true, cap: 10, settledOnly: 'yes' }), /settledOnly must be boolean/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { apply } from '../../lib/control/c04b-alarm.js';
 
 const TREE_ENV = [
   'C04B_TREE_MONITOR', 'C04B_BUDGET_CAP', 'C04B_TASK_ID', 'C04B_TREE_LOG',
-  'C04B_INJECT_LOG', 'C04B_TREE_STATE_FILE', 'ALARM_EMIT_LOG',
+  'C04B_INJECT_LOG', 'C04B_TREE_STATE_FILE', 'ALARM_EMIT_LOG', 'C04B_TREE_SETTLED_ONLY',
 ];
 const envSnapshot = () => Object.fromEntries(TREE_ENV.map((key) => [key, process.env[key]]));
 const restoreEnv = (saved) => {
@@ -357,3 +357,91 @@ test('M3 pending delivery: an alarm emitted before a non-enter decision is injec
   }
 });
 
+test('settled-only: defer while contributing children are active, then emit once after both turn/end', async () => {
+  const saved = envSnapshot();
+  const h = harness({ cap: 200, taskId: 'tree-settled-unit', rootMap: { 'child-a': 'root-1', 'child-b': 'root-1' } });
+  process.env.C04B_TREE_SETTLED_ONLY = '1';
+  try {
+    const inst = await h.instance();
+    inst.se(h.sessions.root, h.start(1, 1));
+    inst.se(h.sessions.root, h.msg(1, 120, 2));
+    inst.se(h.sessions.childA, h.msg(1, 90, 3));
+    inst.se(h.sessions.childB, h.msg(1, 80, 4));
+    assert.equal(h.jsonl('tree').filter((row) => row.kind === 'tree.measure').at(-1).treeCumulative, 290);
+    assert.equal((await h.pre(inst, 'root-1', 2)).messages.length, 0);
+    let defers = h.jsonl('tree').filter((row) => row.kind === 'tree.defer');
+    assert.equal(defers.length, 1);
+    assert.deepEqual(defers[0].unsettledChildren, ['child-a', 'child-b']);
+    assert.equal(defers[0].measured, 290);
+    assert.equal(h.jsonl('alarm').length, 0);
+    assert.equal(h.jsonl('inject').length, 0);
+    assert.equal(h.state().roots['root-1'].emitted, false);
+
+    inst.se(h.sessions.childA, { type: 'turn/end', seq: 5, data: { turn: 1 } });
+    assert.equal((await h.pre(inst, 'root-1', 3)).messages.length, 0);
+    defers = h.jsonl('tree').filter((row) => row.kind === 'tree.defer');
+    assert.equal(defers.length, 2);
+    assert.deepEqual(defers[1].unsettledChildren, ['child-b']);
+    assert.deepEqual(defers[1].endedChildren, ['child-a']);
+    assert.equal(h.jsonl('alarm').length, 0);
+
+    inst.se(h.sessions.childB, { type: 'turn/end', seq: 6, data: { turn: 1 } });
+    const decision = await h.pre(inst, 'root-1', 4);
+    assert.equal(decision.messages.length, 1);
+    const alarms = h.jsonl('alarm').filter((row) => row.kind === 'alarm');
+    assert.equal(alarms.length, 1);
+    const detail = alarms[0].evidence[0].detail;
+    assert.equal(alarms[0].measured, 290);
+    assert.equal(alarms[0].triggerStep, 3);
+    assert.equal(detail.settledOnly, true);
+    assert.deepEqual(detail.endedChildren, ['child-a', 'child-b']);
+    assert.deepEqual(detail.firstCross, {
+      step: 1, time: detail.firstCross.time, seq: 3, bySessionId: 'child-a', measured: 210,
+    });
+    assert.equal(h.jsonl('tree').filter((row) => row.kind === 'tree.emit').length, 1);
+    assert.equal(h.jsonl('inject').length, 1);
+    const persisted = h.state().roots['root-1'];
+    assert.equal(persisted.emitted, true);
+    assert.equal(persisted.ended['child-a'], true);
+    assert.equal(persisted.ended['child-b'], true);
+  } finally {
+    restoreEnv(saved);
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});
+
+test('settled-only: ended child state persists across restart and still defers for the other child', async () => {
+  const saved = envSnapshot();
+  const h = harness({ cap: 200, taskId: 'tree-settled-restart', rootMap: { 'child-a': 'root-1', 'child-b': 'root-1' } });
+  process.env.C04B_TREE_SETTLED_ONLY = '1';
+  try {
+    const first = await h.instance();
+    first.se(h.sessions.root, h.msg(1, 120, 1));
+    first.se(h.sessions.childA, h.msg(1, 90, 2));
+    first.se(h.sessions.childB, h.msg(1, 80, 3));
+    first.se(h.sessions.childA, { type: 'turn/end', seq: 4, data: { turn: 1 } });
+    assert.equal((await h.pre(first, 'root-1', 2)).messages.length, 0);
+    let persisted = h.state().roots['root-1'];
+    assert.equal(persisted.ended['child-a'], true);
+    assert.equal(persisted.ended['child-b'], undefined);
+    assert.equal(persisted.emitted, false);
+
+    const second = await h.instance();
+    assert.equal((await h.pre(second, 'root-1', 3)).messages.length, 0);
+    assert.equal(h.jsonl('alarm').length, 0);
+    second.se(h.sessions.childB, { type: 'turn/end', seq: 5, data: { turn: 1 } });
+    assert.equal((await h.pre(second, 'root-1', 4)).messages.length, 1);
+    const alarms = h.jsonl('alarm').filter((row) => row.kind === 'alarm');
+    assert.equal(alarms.length, 1);
+    assert.equal(alarms[0].measured, 290);
+    assert.equal(alarms[0].triggerStep, 3);
+    assert.deepEqual(alarms[0].evidence[0].detail.endedChildren, ['child-a', 'child-b']);
+    persisted = h.state().roots['root-1'];
+    assert.equal(persisted.emitted, true);
+    assert.equal(h.jsonl('inject').length, 1);
+    assert.equal(h.jsonl('tree').filter((row) => row.kind === 'tree.defer').length, 2);
+  } finally {
+    restoreEnv(saved);
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  }
+});

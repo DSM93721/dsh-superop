@@ -1,6 +1,6 @@
 {
   "name": "@dsm93721/dsh-superop",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "license": "MIT",
   "description": "sop: one DSH tool with deterministic research utilities (exact math, logic counterexamples, citation audits, code, privacy-gated web, ledgers, cost), two falsification-loop presets, experimental REL-0 self-binding/metrics, a default-off in-Host tree-budget control row, and a default-off file blackboard row plus a read-only review skill. Bilingual docs, measured limits.",

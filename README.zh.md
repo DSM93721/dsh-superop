@@ -119,7 +119,7 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 
 ### 实验性控制行：树预算监控（0.4.0+，默认关闭）
 
-实验性 `tool-control` 行（`lib/control/index.js`）是显式启用的进程内控制面：默认 `enabled: false` 不注册任何工具或监听器；设为 `true` 并给出正数 `cap` 后，它把加固的 C04b 树预算监控挂在 Host 中——按 root 及其子代理树聚合 committed usage，严格 `treeCumulative > cap` 在 root 下一 pre-step 写一条 `BUDGET_BREACH` JSONL alarm 并注入该 step；sidecar 保存越限、已发与待注入状态，支持单写者本地重启恢复。实验性 `alarm_emit`/`alarm_ack` 只在启用时可用。它不是跨进程事务，也不是 OS/安全边界，且不证明 H4 或 REL 任务效能。详见 [docs/CONTROL.md](docs/CONTROL.md)。
+实验性 `tool-control` 行（`lib/control/index.js`）是显式启用的进程内控制面：默认 `enabled: false` 不注册任何工具或监听器；设为 `true` 并给出正数 `cap` 后，它把加固的 C04b 树预算监控挂在 Host 中——按 root 及其子代理树聚合 committed usage，严格 `treeCumulative > cap` 在 root 下一 pre-step 写一条 `BUDGET_BREACH` JSONL alarm 并注入该 step；sidecar 保存越限、已发与待注入状态，支持单写者本地重启恢复。可选 `settledOnly: true`（0.6.0+，默认 false）会在仍有贡献子未 `turn/end` 时先 defer，待这些子结算后再 emit，使 measured 可对齐两子最终 usage；它是会计快照选项，不是及时熔断。实验性 `alarm_emit`/`alarm_ack` 只在启用时可用。它不是跨进程事务，也不是 OS/安全边界，且不证明 H4 或 REL 任务效能。详见 [docs/CONTROL.md](docs/CONTROL.md)。
 
 ### 实验性黑板行：claim/notes/complete（0.5.0+，默认关闭）
 

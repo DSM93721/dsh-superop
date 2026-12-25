@@ -16,6 +16,30 @@ security boundary and not a quality/thinking claim. Adds the read-only
 `c03a-review` skill (mounted in SOP Loop) as a human/independent-rater template;
 it is never auto-scored and only has κ=1.00 on its 15-item calibration set.
 
+## 0.6.0 — opt-in settled-only tree-budget snapshot
+
+Adds optional `settledOnly: true` to the default-off `tool-control` row
+(default `false`; ordinary sessions remain inert). When enabled, the tree
+monitor records child `turn/end` in a persisted `ended` map. If
+`treeCumulative > cap` while a contributing child has not ended, it writes a
+`tree.defer` row and does not alarm/inject yet; at a later root pre-step when
+all contributing children have ended, it emits once with
+`measured = rootBefore + those children's final usage`. In this mode the
+eligibility `triggerStep` is the root step before the emitting pre-step;
+`firstCross` remains evidence only. This is an accounting-snapshot option, not
+a timely circuit breaker: a child that never emits `turn/end` can defer the
+alarm indefinitely, and children with no committed usage yet are not known to
+the monitor. Control tests: 24/24 (includes defer/two-child settled/restart
+persistence and row/config propagation); research config admission: 6/6.
+One pre-registered C06B-CL01-02 E2E with cap 60000 produced one real defer
+(worker-b still active), then emitted at step 4 with measured 85113 =
+29163 + 27975 + 27975, injected same step, ACKed step 4, and passed 18/18
+frozen checks; an independent reviewer re-read the raw sessions/logs.
+H77's original first-cross run remains REFUTED (measured 65574 != final
+75342). No task-efficacy, H4, blackboard-cost or production-boundary claim.
+See [docs/CONTROL.md](docs/CONTROL.md) and
+https://github.com/DSM93721/cybernetics-ai-research/blob/main/research-blackboard/C06B-CONTROL-LOOP-02-RESULT.md .
+
 ## 0.4.0 — experimental control row (default off)
 
 Adds a fifth Host row, `tool-control` (`lib/control/index.js`), as an **experimental,
