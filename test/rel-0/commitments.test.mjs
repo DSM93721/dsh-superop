@@ -73,3 +73,27 @@ test('commitments: path containment, schema bounds, empty submit, reserved scope
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('metric_min commitment reads the current REL counters and gates submission', () => {
+  const root = mkdtempSync(join(tmpdir(), 'rel-ledger-test-'));
+  try {
+    let calls = 0;
+    const ledger = new SessionLedger({
+      id: 's-metric', workspaceRoot: root,
+      getMetrics: () => ({ rel: { metricsCalls: calls } }),
+    });
+    const bound = ledger.bind([{ kind: 'metric_min', metric: 'metricsCalls', min: 1, scope: ['rel_submit'] }]);
+    assert.equal(bound.ok, true);
+    assert.equal(bound.bound[0].metric, 'metricsCalls');
+    assert.equal(ledger.verify().ok, false);
+    calls = 1;
+    const verified = ledger.verify();
+    assert.equal(verified.ok, true);
+    assert.equal(ledger.guard('rel_submit'), null);
+    const submitted = ledger.submit();
+    assert.equal(submitted.ok, true);
+    assert.equal(ledger.commitments[0].status, 'verified');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

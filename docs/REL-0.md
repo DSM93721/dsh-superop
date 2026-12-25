@@ -4,7 +4,7 @@ Soft REL-0 self-binding gates and a deterministic numeric self-mirror for DeepSe
 
 ## Tools
 
-- `rel_bind`: declare task-specific commitments. Checkers are fixed: `file_exists`, `file_contains` on a workspace-relative file. Scope lists the tools blocked until the check passes; default `present` + `rel_submit`.
+- `rel_bind`: declare task-specific commitments. Checkers are fixed: `file_exists`, `file_contains` on a workspace-relative file, or `metric_min` over REL counters (for example `metricsCalls >= 1`). Scope lists the tools blocked until the check passes; default `present` + `rel_submit`.
 - `rel_verify`: run checkers and record evidence; failures become typed tool errors with corrective context.
 - `rel_status`: read the current sidecar ledger.
 - `rel_submit`: final check of every commitment; accepts only current, verified evidence.
@@ -20,6 +20,6 @@ This is a research prototype, not an OS sandbox. The plugin assumes it is instal
 
 ## Configuration
 
-The bundle patch supplies `{}`. Environment variables for an isolated run: `REL_WORKSPACE_ROOT`, `REL_STATE_DIR`, `REL_METRICS_DIR`, `REL_ALLOW_EMPTY_SUBMIT=1`, `REL_ALWAYS_SUBMIT=1`, `REL_MAX_STEER`, `REL_REQUIRE_METRICS=1` (optional close gate: steer once when no `rel_metrics` call was recorded), `REL_MAX_METRICS_STEER`, `REL_SILENCE_MS`, `REL_GUIDANCE=0`.
+The bundle patch supplies `{}`. Environment variables for an isolated run: `REL_WORKSPACE_ROOT`, `REL_STATE_DIR`, `REL_METRICS_DIR`, `REL_ALLOW_EMPTY_SUBMIT=1`, `REL_ALWAYS_SUBMIT=1`, `REL_MAX_STEER`, `REL_REQUIRE_METRICS=1` (optional close gate: steer once when no `rel_metrics` call was recorded), `REL_MAX_METRICS_STEER`, `REL_FIXED_COMMITMENTS=<json file or array>` (externally fixed commitments auto-bound on session creation), `REL_FIXED_ONLY=1` (disable `rel_bind`; the fixed checklist is the only source), `REL_SILENCE_MS`, `REL_GUIDANCE=0`.
 
 Default workspace root is the Host process cwd. Default state is under the OS temp directory. The ledger is a sidecar keyed by session id; it can be reloaded by the same session id, but it is not part of the session log.

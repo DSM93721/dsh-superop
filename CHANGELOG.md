@@ -4,6 +4,15 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.3.2 — REL-0 `metric_min` checker + fixed external gate mode (H2 pilot infrastructure)
+
+Adds `metric_min` commitments over REL counters (for example require `metricsCalls >= 1` before
+`rel_submit`), and fixed-gate configuration: `REL_FIXED_COMMITMENTS=<json>` auto-binds an externally
+authored checklist when a session is created; `REL_FIXED_ONLY=1` disables `rel_bind` for an F arm.
+In the H2 pilot, a fixed `metric_min` gate F and actor-selected S both completed 3/3 exact self-audits
+with accepted submissions, so this task ceiling did **not** support H2. The fixed gate remains a soft
+experimental option. REL unit tests at 0.3.2: 7 pass.
+
 ## 0.3.1 — REL-0 optional metrics close gate (R2b-fix)
 
 Adds opt-in `REL_REQUIRE_METRICS=1` (and `REL_MAX_METRICS_STEER`, default 1): if a session closes

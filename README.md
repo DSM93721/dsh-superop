@@ -139,6 +139,7 @@ reasoning-stream chars, silent steps, and `sop silence:gate` route counts). Hidd
 chain-of-thought are explicitly listed as unmeasured, not estimated. A `turn-stopping` listener may
 steer an additional step after free text is published; it cannot retract published text.
 0.3.1 adds the opt-in `REL_REQUIRE_METRICS=1` close gate (one steer when `rel_metrics` was never called) so the numeric mirror is not merely available but requested before closing.
+0.3.2 adds `metric_min` commitments (e.g. `metricsCalls >= 1` before `rel_submit`) and `REL_FIXED_COMMITMENTS` / `REL_FIXED_ONLY=1` for externally fixed checklist comparisons against actor-selected commitments.
 
 **Soft boundary:** this is an experimental research prototype. The ledger is a sidecar under the OS temp
 state directory by default; a model with full filesystem/profile access can tamper with the linked
