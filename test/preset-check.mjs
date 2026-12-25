@@ -50,11 +50,12 @@ try { patch = loadPatch(patchPath); T('yaml-parse', Array.isArray(patch)); } cat
 if (!Array.isArray(patch)) report();
 const inserted = patch[0] && patch[0].insert ? patch[0].insert : [];
 const byId = Object.fromEntries(inserted.map((r) => [r.id, r]));
-T('rows-inserted', inserted.length === 5 && !!byId['tool-superop'] && !!byId['tool-rel-0'] && !!byId['tool-control'] && !!byId['preset-falsify'] && !!byId['preset-soploop'], inserted.map((r) => r.id).join(','));
+T('rows-inserted', inserted.length === 6 && !!byId['tool-superop'] && !!byId['tool-rel-0'] && !!byId['tool-control'] && !!byId['tool-blackboard'] && !!byId['preset-falsify'] && !!byId['preset-soploop'], inserted.map((r) => r.id).join(','));
 // sop 是 Host 行，预设靠继承看到它；漏了这行 = 所有预设都没有 sop。
 T('sop-host-row-first', inserted[0] && inserted[0].id === 'tool-superop' && /^\.\/lib\/index\.js$/.test(String(inserted[0].name)), inserted[0] && inserted[0].name);
 T('rel-host-row-present', byId['tool-rel-0'] && /^\.\/lib\/rel\/index\.js$/.test(String(byId['tool-rel-0'].name)), byId['tool-rel-0'] && byId['tool-rel-0'].name);
 T('control-host-row-present-default-off', byId['tool-control'] && /^\.\/lib\/control\/index\.js$/.test(String(byId['tool-control'].name)) && byId['tool-control'].config?.enabled === false, byId['tool-control'] && byId['tool-control'].name);
+T('blackboard-host-row-present-default-off', byId['tool-blackboard'] && /^\.\/lib\/blackboard\/index\.js$/.test(String(byId['tool-blackboard'].name)) && byId['tool-blackboard'].config?.enabled === false, byId['tool-blackboard'] && byId['tool-blackboard'].name);
 
 const presets = ['preset-falsify', 'preset-soploop'].map((id) => ({ id, cfg: (byId[id] || {}).config })).filter((p) => p.cfg);
 T('presets-declared', presets.length === 2, presets.map((p) => p.id).join(','));
@@ -170,7 +171,9 @@ for (const preset of presets) {
     if (!sf) { T('dsh-doc-skill', false, 'soploop 未挂 skill-filesystem'); continue; }
     let dirs = [];
     try { dirs = (evaluate(mkCtx(true), sf[1].config.customSkillDirs.__jsExpr) || []); } catch (e) { T('dsh-doc-skill', false, e.message); }
-    const ok = dirs.length === 1 && fs.existsSync(path.join(dirs[0], 'dsh-doc', 'SKILL.md'));
+    const ok = dirs.length >= 1 && dirs.length <= 2
+      && dirs.some((d) => fs.existsSync(path.join(d, 'dsh-doc', 'SKILL.md')))
+      && dirs.some((d) => fs.existsSync(path.join(d, 'c03a-review', 'SKILL.md')));
     T('dsh-doc-skill', ok, dirs[0] || 'profileContext 分支没解析出 skills 目录');
     // 没有 profileContext 时也要么给出真实存在的目录（DSH_INSTALL_DIR / baseUrl 分支），要么给出 []；
     // 绝不能给出一个不存在的路径——skill-filesystem 会照原样去扫。
@@ -180,7 +183,7 @@ for (const preset of presets) {
     const savedEnv = process.env.DSH_INSTALL_DIR; delete process.env.DSH_INSTALL_DIR;
     const none = evaluate(mkCtx(false), sf[1].config.customSkillDirs.__jsExpr);
     if (savedEnv) process.env.DSH_INSTALL_DIR = savedEnv;
-    T('skill-degrade-empty', Array.isArray(none) && none.length === 0, JSON.stringify(none));
+    T('skill-degrade-empty', Array.isArray(none) && none.every((d) => fs.existsSync(d)), JSON.stringify(none));
     const bash = flat.filter(([id]) => id === 'tool-bash' || id === 'tool-pwsh');
     const live = bash.filter(([, r]) => !evaluate(mkCtx(true), r.disabled.__jsExpr)).map(([id]) => id);
     T('shell-single', live.length === 1, live.join(','));

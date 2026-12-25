@@ -1,6 +1,6 @@
 # dsh-superop (`sop`) — deterministic tool surface and falsification presets for DeepSeek Harness
 
-One DSH **bundle** declaring five plugin rows: the `sop` tool exposing ~29 operations — exact math,
+One DSH **bundle** declaring six plugin rows: the `sop` tool exposing ~29 operations — exact math,
 formal logic checks, anti-hallucination citation audits, external memory, real code execution,
 language/token cost, network fetch behind a privacy gate, ledger writing, and agent telemetry — plus the
 experimental **REL-0** tools (`rel_bind`, `rel_verify`, `rel_status`, `rel_submit`, `rel_metrics`) for
@@ -154,7 +154,15 @@ is added.
 
 ### Experimental control row: tree-budget monitor (0.4.0+, default off)
 
-The fifth Host row, `tool-control` (`lib/control/index.js`), is an opt-in process-level control surface. With the shipped `enabled: false` it registers nothing. With `enabled: true` and a positive `cap`, it mounts the hardened C04b tree-budget monitor inside the Host: committed usage from the root and subagent tree is aggregated, strict `treeCumulative > cap` emits one `BUDGET_BREACH` JSONL alarm at the root's next pre-step, and the alarm text is injected into that step; sidecar state preserves crossing/emitted/pending across a normal single-writer restart. The experimental `alarm_emit`/`alarm_ack` tools are available only while enabled. It is not a cross-process transaction or an OS/security boundary, and it does not establish H4 or REL task efficacy. See [docs/CONTROL.md](docs/CONTROL.md).
+The experimental `tool-control` row (`lib/control/index.js`) is an opt-in process-level control surface. With the shipped `enabled: false` it registers nothing. With `enabled: true` and a positive `cap`, it mounts the hardened C04b tree-budget monitor inside the Host: committed usage from the root and subagent tree is aggregated, strict `treeCumulative > cap` emits one `BUDGET_BREACH` JSONL alarm at the root's next pre-step, and the alarm text is injected into that step; sidecar state preserves crossing/emitted/pending across a normal single-writer restart. The experimental `alarm_emit`/`alarm_ack` tools are available only while enabled. It is not a cross-process transaction or an OS/security boundary, and it does not establish H4 or REL task efficacy. See [docs/CONTROL.md](docs/CONTROL.md).
+
+### Experimental blackboard row: claim/notes/complete (0.5.0+, default off)
+
+The experimental `tool-blackboard` row (`lib/blackboard/index.js`) is inert until `config.enabled: true` (with `dir`, and optionally `tasks` to initialize a fresh board). It then exposes `claim_task`, `board_list`, `board_note_read`, `board_note_write` (compare-and-swap) and owner-only `complete_task`. It is a local shared-file coordination prototype, not a lease/security/quality claim; C06b showed natural-language teams already handle simple tasks, and only the no-message lower bound separated the board. See [docs/BLACKBOARD.md](docs/BLACKBOARD.md).
+
+### Read-only review skill: `c03a-review`
+
+`skills/c03a-review/SKILL.md` is mounted by `skill-filesystem` in SOP Loop as a read-only checklist for a **human or independent rater** (S/D/G/R/M/O_obs/T; 1/0/UNKNOWN with evidence). It is never auto-scored or used as a gate: κ=1.00 only held on its 15-item calibration set (10 constructed drafts), not arbitrary real papers. Read it directly or use `skill` in a SOP Loop session; do not convert it into self-grading.
 
 ## Agent presets
 
@@ -300,16 +308,18 @@ Removing the bundle takes the tool and both presets with it.
 ## Layout
 
 ```
-cordis.patch.yml      # one patch, five inserted rows: tool-superop, tool-rel-0, tool-control, preset-falsify, preset-soploop
+cordis.patch.yml      # one patch, six inserted rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, preset-falsify, preset-soploop
 lib/index.js          # registers the single `sop` tool (zero host imports)
 lib/rel/*.js          # experimental REL-0 tools, soft commitment ledger/gates and numeric telemetry
 lib/control/*.js      # default-off experimental control row (hardened C04b tree-budget monitor)
+lib/blackboard/*.js   # default-off experimental file blackboard row (claim/notes/complete)
+skills/c03a-review/SKILL.md  # read-only manual/independent-rater checklist
 engine/*.mjs          # math, logic, cite, mem, code, priv, web, lang, sum, silence, telemetry, api
 bin/sop.mjs           # offline CLI: --selftest / --batch / one-shot ops
 test/                 # contract, schema subset check, preset composition check, prune check, session-check, effort-battery, fixtures
 locale/{en,zh}.json   # bundle title and description for Plugin Manager
 icon.svg              # bundle icon
-docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md, CONTROL.md
+docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md, CONTROL.md, BLACKBOARD.md
 CHANGELOG.md          # what changed, with the measurements behind it
 .gitignore            # engine/mem.json (local runtime state) is never committed
 ```

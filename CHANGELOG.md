@@ -4,6 +4,18 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.5.0 — default-off blackboard row + read-only C03a review skill
+
+Adds a sixth Host row, `tool-blackboard` (`lib/blackboard/index.js`), **default
+disabled**. When explicitly enabled with a directory it exposes `claim_task`,
+`board_list`, `board_note_read`, `board_note_write` (CAS) and `complete_task`
+(owner-only). It is the C06a local-file prototype with completion records; tests
+include 8-process claims, CAS and completion ownership (7/7), plus one small
+headless row E2E (12/12 tasks completed, 3 distinct claimants). It is not an OS
+security boundary and not a quality/thinking claim. Adds the read-only
+`c03a-review` skill (mounted in SOP Loop) as a human/independent-rater template;
+it is never auto-scored and only has κ=1.00 on its 15-item calibration set.
+
 ## 0.4.0 — experimental control row (default off)
 
 Adds a fifth Host row, `tool-control` (`lib/control/index.js`), as an **experimental,

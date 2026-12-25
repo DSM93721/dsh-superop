@@ -119,7 +119,7 @@ test('M1 rootOf failure: grandchild usage is attributed to root via parentSessio
     );
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -138,7 +138,7 @@ test('M1 rootOf success: a grandchild without parentSession still resolves to th
     assert.equal(decision.messages.length, 0);
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -169,7 +169,7 @@ test('M2 ordering: child usage before and after root is each counted once and th
     );
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -200,7 +200,7 @@ test('M2 concurrent children: successive crossings emit one alarm with the first
     assert.equal(h.jsonl('inject').filter((row) => row.kind === 'injection').length, 1);
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -225,7 +225,7 @@ test('M2 threshold: treeCumulative equal to cap is not a crossing; the next toke
     assert.equal(alarms[0].predicate, 'tree_cumulative_totalTokens > cap');
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -269,7 +269,7 @@ test('M3 restart before emit: persisted usage and firstCross let a fresh instanc
     assert.deepEqual(persisted.sessions, { 'root-1': 100, 'child-a': 80 });
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -299,7 +299,7 @@ test('M3 restart after emit: a fresh instance neither re-emits nor double-counts
     assert.equal(persisted.pendingInjection, null);
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -326,7 +326,7 @@ test('M3 parent links persist: a grandchild event after restart without rootOf s
     assert.equal((await h.pre(second, 'root-1', 2)).messages.length, 0);
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -353,7 +353,7 @@ test('M3 pending delivery: an alarm emitted before a non-enter decision is injec
     assert.equal(h.state().roots['root-1'].pendingInjection, null);
   } finally {
     restoreEnv(saved);
-    rmSync(h.dir, { recursive: true, force: true });
+    rmSync(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 

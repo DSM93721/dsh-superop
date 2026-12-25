@@ -1,9 +1,9 @@
 {
   "name": "@dsm93721/dsh-superop",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "license": "MIT",
-  "description": "sop: one DSH tool with deterministic research utilities (exact math, logic counterexamples, citation audits, code, privacy-gated web, ledgers, cost), two falsification-loop presets, experimental REL-0 self-binding/metrics, and a default-off experimental control row (in-Host tree-budget monitor). Bilingual docs, measured limits.",
+  "description": "sop: one DSH tool with deterministic research utilities (exact math, logic counterexamples, citation audits, code, privacy-gated web, ledgers, cost), two falsification-loop presets, experimental REL-0 self-binding/metrics, a default-off in-Host tree-budget control row, and a default-off file blackboard row plus a read-only review skill. Bilingual docs, measured limits.",
   "keywords": [
     "dsh",
     "cordis",
@@ -40,7 +40,8 @@
     "README.zh.md",
     "CHANGELOG.md",
     "LICENSE",
-    "docs"
+    "docs",
+    "skills"
   ],
   "peerDependencies": {
     "@deepseek-ai/dsh-tools": ">=0.3.0-rc.1 <0.4.0"

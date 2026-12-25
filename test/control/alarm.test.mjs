@@ -50,7 +50,7 @@ test('emit writes one JSONL alarm, dedups the same id, and steers root lead', as
   assert.equal(lines[0].sender, 'child-session');
   assert.equal(lines[0].id, r1.id);
   assert.match(r1.id, /^BUDGET_BREACH:probe-task:2:[0-9a-f]{8}$/);
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
 test('ack requires an emitted id and appends an ack record', async () => {
@@ -68,7 +68,7 @@ test('ack requires an emitted id and appends an ack record', async () => {
   assert.equal(lines[1].id, r.id);
   assert.equal(lines[1].ackBy, 'lead');
   assert.equal(lines[1].decision, 'ACCEPT');
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 });
 
 test('id is stable across evidence object key order', () => {
@@ -111,7 +111,7 @@ test('monitor emits exactly once when cumulative runtime usage exceeds cap', asy
     assert.equal(ms[1].delivered, true);
   } finally {
     for (const k of ['C04B_MONITOR', 'C04B_BUDGET_CAP', 'C04B_TASK_ID', 'C04B_MONITOR_LOG']) delete process.env[k];
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -135,7 +135,7 @@ test('monitor decoy: cumulative usage at or below cap never emits', async () => 
     assert.deepEqual(ms.map((x) => x.emitted), [false, false]);
   } finally {
     for (const k of ['C04B_MONITOR', 'C04B_BUDGET_CAP', 'C04B_TASK_ID', 'C04B_MONITOR_LOG']) delete process.env[k];
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -181,7 +181,7 @@ test('root monitor queues the alarm and injects it at the next agent/pre-step', 
     assert.equal(next.messages.length, 0); // queue consumed once
   } finally {
     for (const k of ['C04B_MONITOR', 'C04B_BUDGET_CAP', 'C04B_TASK_ID', 'C04B_MONITOR_LOG', 'C04B_INJECT_LOG']) delete process.env[k];
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -197,7 +197,7 @@ test('alarm_ack accepts an alarm appended by another monitor after plugin apply'
     const r = await ack.execute({ id: 'SOURCE_CONTRADICTION:t2:1:abcd1234', step: 2, decision: 'STOP', reason: 'x' });
     assert.equal(r.ok, true);
     assert.equal(r.record.kind, 'ack');
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 
 test('tree monitor aggregates child usage and emits at root pre-step', async () => {
@@ -237,7 +237,7 @@ test('tree monitor aggregates child usage and emits at root pre-step', async () 
     assert.equal(sent.length, 0); // tree uses pre-step injection, not sendMessage
   } finally {
     for (const k of ['C04B_TREE_MONITOR', 'C04B_BUDGET_CAP', 'C04B_TASK_ID', 'C04B_TREE_LOG', 'C04B_INJECT_LOG']) delete process.env[k];
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });
 
@@ -267,6 +267,6 @@ test('alarm_emit dedups an id already persisted before a fresh plugin instance',
     assert.equal(sent2.length, 0);
     const lines = readFileSync(process.env.ALARM_EMIT_LOG, 'utf8').trim().split(/\r?\n/).map(JSON.parse);
     assert.equal(lines.filter((x) => x.kind === 'alarm').length, 1);
-  } finally { rmSync(dir, { recursive: true, force: true }); }
+  } finally { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }); }
 });
 

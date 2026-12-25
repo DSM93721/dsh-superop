@@ -1,6 +1,6 @@
 # dsh-superop（`sop`）— DeepSeek Harness 的确定性外置工具面与证伪循环预设（中文说明）
 
-一个 DSH **bundle**，声明五个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
+一个 DSH **bundle**，声明六个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
 外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），
 外加实验性 **REL-0** 工具（`rel_bind`、`rel_verify`、`rel_status`、`rel_submit`、`rel_metrics`）做 soft 自缚闸门与确定性数字自我镜像；
 以及两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 挂载内置**创造（Creator）模式**工具面。
@@ -119,7 +119,15 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 
 ### 实验性控制行：树预算监控（0.4.0+，默认关闭）
 
-第五个 Host 行 `tool-control`（`lib/control/index.js`）是显式启用的进程内控制面：默认 `enabled: false` 不注册任何工具或监听器；设为 `true` 并给出正数 `cap` 后，它把加固的 C04b 树预算监控挂在 Host 中——按 root 及其子代理树聚合 committed usage，严格 `treeCumulative > cap` 在 root 下一 pre-step 写一条 `BUDGET_BREACH` JSONL alarm 并注入该 step；sidecar 保存越限、已发与待注入状态，支持单写者本地重启恢复。实验性 `alarm_emit`/`alarm_ack` 只在启用时可用。它不是跨进程事务，也不是 OS/安全边界，且不证明 H4 或 REL 任务效能。详见 [docs/CONTROL.md](docs/CONTROL.md)。
+实验性 `tool-control` 行（`lib/control/index.js`）是显式启用的进程内控制面：默认 `enabled: false` 不注册任何工具或监听器；设为 `true` 并给出正数 `cap` 后，它把加固的 C04b 树预算监控挂在 Host 中——按 root 及其子代理树聚合 committed usage，严格 `treeCumulative > cap` 在 root 下一 pre-step 写一条 `BUDGET_BREACH` JSONL alarm 并注入该 step；sidecar 保存越限、已发与待注入状态，支持单写者本地重启恢复。实验性 `alarm_emit`/`alarm_ack` 只在启用时可用。它不是跨进程事务，也不是 OS/安全边界，且不证明 H4 或 REL 任务效能。详见 [docs/CONTROL.md](docs/CONTROL.md)。
+
+### 实验性黑板行：claim/notes/complete（0.5.0+，默认关闭）
+
+实验性 `tool-blackboard` 行（`lib/blackboard/index.js`）默认惰性；只有 `config.enabled: true`（并给 `dir`，可选 `tasks` 初始化新板）才注册 `claim_task`、`board_list`、`board_note_read`、`board_note_write`（CAS）和仅 owner 可用的 `complete_task`。它是本地共享文件协调原型，不是租约/安全/质量承诺；C06b 显示简单任务自然语言团队也能 clean，只有无消息下界才分出黑板差异。详见 [docs/BLACKBOARD.md](docs/BLACKBOARD.md)。
+
+### 只读审阅 skill：`c03a-review`
+
+`skills/c03a-review/SKILL.md` 由 SOP Loop 的 `skill-filesystem` 挂载，是给**人工或独立 rater** 的只读清单（S/D/G/R/M/O_obs/T；1/0/UNKNOWN+证据）。它不自动评分、不作为闸门；κ=1.00 只在 15 份校准样本（含 10 份构造稿）成立，不外推任意真实论文。可直接阅读或在 SOP Loop 用 `skill` 加载；不要把它变成自评工具。
 
 ## 两个 agent 预设
 
@@ -245,16 +253,18 @@ rm -rf ~/.dsh/sop          # 一并删除记忆与网络缓存
 ## 目录结构
 
 ```
-cordis.patch.yml      # 一个 patch，五行插入：tool-superop、tool-rel-0、tool-control、preset-falsify、preset-soploop
+cordis.patch.yml      # 一个 patch，六行插入：tool-superop、tool-rel-0、tool-control、tool-blackboard、preset-falsify、preset-soploop
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
 lib/rel/*.js          # 实验性 REL-0 工具、soft 承诺账/闸门与数字遥测
 lib/control/*.js      # 默认关闭的实验性控制行（加固的 C04b 树预算监控）
+lib/blackboard/*.js   # 默认关闭的实验性文件黑板行（claim/notes/complete）
+skills/c03a-review/SKILL.md  # 只读人工/独立 rater 清单
 engine/*.mjs          # math/logic/cite/mem/code/priv/web/lang/sum/silence/telemetry/api
 bin/sop.mjs           # 离线 CLI：--selftest / --batch / 单发
 test/                 # 契约、schema 子集校验、预设组合体检 preset-check、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
 locale/{en,zh}.json   # Plugins 面板显示的 bundle 标题与说明
 icon.svg              # bundle 图标
-docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md、CONTROL.md
+docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md、CONTROL.md、BLACKBOARD.md
 CHANGELOG.md          # 改了什么，以及支撑它的实测数字
 .gitignore            # engine/mem.json 是本机运行态，永不入库
 ```

@@ -20,6 +20,12 @@
       config:
         enabled: false
 
+    # 1d) Blackboard（实验性，默认关闭）：本地文件 claim/notes/complete 原型
+    - id: tool-blackboard
+      name: './lib/blackboard/index.js'
+      config:
+        enabled: false
+
     # 2) 预设 `falsify`：纯提示词证伪循环，不依赖 sop —— 原 @local/dsh-falsify-mode
     - id: preset-falsify
       name: '@deepseek-ai/dsh-agent-preset'
@@ -275,13 +281,14 @@
               # `DSH_INSTALL_DIR`、`baseUrl`；三者都落空就返回 []，预设照常组合，只是没有该 skill。
               customSkillDirs: !!js >-
                 (() => {
-                  const P = process.getBuiltinModule('node:path'), F = process.getBuiltinModule('node:fs'), M = process.getBuiltinModule('node:module');
+                  const P = process.getBuiltinModule('node:path'), F = process.getBuiltinModule('node:fs'), M = process.getBuiltinModule('node:module'), U = process.getBuiltinModule('node:url');
                   const c = [];
                   const pc = ctx.get('profileContext');
                   if (pc) c.push(P.resolve(P.dirname(pc.installAnchor), '..', 'dsh-agent-preset', 'skills'));
                   if (process.env.DSH_INSTALL_DIR) c.push(P.resolve(process.env.DSH_INSTALL_DIR, '..', 'dsh-agent-preset', 'skills'));
                   try { const r = M.createRequire(new URL('.', baseUrl).href); const pkg = P.dirname(r.resolve('@deepseek-ai/dsh-agent-preset/package.json')); c.push(P.join(P.dirname(pkg), 'skills')); } catch {}
-                  return c.filter((d) => F.existsSync(d)).slice(0, 1);
+                  try { c.push(U.fileURLToPath(new URL('./skills/', baseUrl))); } catch {}
+                  return [...new Set(c)].filter((d) => F.existsSync(d)).slice(0, 2);
                 })()
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
