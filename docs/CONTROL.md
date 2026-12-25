@@ -34,6 +34,12 @@ the process environment is restored afterward.
   `alarm_emit` / `alarm_ack` tools while the row is enabled.
 - Persists tree usage, crossing, emitted state and pending injection in a local
   sidecar so a restarted single writer does not re-emit the same alarm.
+- `measured` is the committed tree usage at the root pre-step when the alarm is
+  emitted, not a promise of the final tree total: a concurrently running sibling
+  can commit more usage after emission. The single-run C06B-CL01 combined E2E
+  observed exactly this gap (`65574` measured vs `75342` after the other child's
+  final step) and was therefore REFUTED under its frozen equality criterion; see
+  the research mirror's `research-blackboard/C06B-CONTROL-LOOP-RESULT.md`.
 
 ## Boundaries
 
