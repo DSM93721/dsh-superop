@@ -14,6 +14,12 @@
       name: './lib/rel/index.js'
       config: {}
 
+    # 1c) Control（实验性，默认关闭）：进程内树预算监控；不是普通会话的默认功能
+    - id: tool-control
+      name: './lib/control/index.js'
+      config:
+        enabled: false
+
     # 2) 预设 `falsify`：纯提示词证伪循环，不依赖 sop —— 原 @local/dsh-falsify-mode
     - id: preset-falsify
       name: '@deepseek-ai/dsh-agent-preset'

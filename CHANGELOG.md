@@ -4,6 +4,20 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.4.0 — experimental control row (default off)
+
+Adds a fifth Host row, `tool-control` (`lib/control/index.js`), as an **experimental,
+default-disabled control surface**. It is not a new model-facing utility: when config
+`enabled: true` is supplied, the row mounts the hardened C04b tree-budget monitor
+(root + subagent committed usage → strict `treeCumulative > cap` → JSONL alarm →
+next root pre-step injection; sidecar state for restart idempotence). It keeps the
+existing REL-0 experimental row untouched. The copied monitor is the same hardened
+code tested in the research record (18/18 monitor tests + 2 row smoke tests in this
+bundle); the default row is inert (no tools/listeners). It is a single-writer local
+state monitor, not a cross-process transaction or an OS sandbox; task efficacy/H4
+remain unconfirmed. Config: `enabled`, `cap` (required when enabled), `taskId`,
+`alarmLog`, `treeLog`, `injectLog`, `stateFile`. See [docs/CONTROL.md](docs/CONTROL.md).
+
 ## 0.3.3 — REL-0 ledger writes: unique temp names + transient retry
 
 Motivated by the C06a/C06b concurrency probes and the R5a storage-domain result: Windows

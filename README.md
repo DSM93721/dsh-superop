@@ -150,7 +150,11 @@ The DSH backend in this workspace exposed no final-text pre-commit hook, so do n
 of direct final prose. Treat REL as **soft self-binding** until an external immutable profile/OS boundary
 is added.
 
-**Research status (2026-12-25):** mechanism tests pass, but task efficacy is not confirmed; the external non-writable profile/OS boundary (G3) is still missing. In the small BudgetReply pilots prompt-only succeeded 1/3, feedback-only 2/3, a fixed external gate 3/3, and a self-selected bound reserve 3/3 — fixed enforcement helped in this narrow setting, but S did not beat F. The storageDomain probe also showed that its default `single` layout can lose concurrent cross-process updates, so the plugin still keeps its JSON sidecar ledger. Do not read these pilots as strong self-control or REL task-efficacy evidence. A separate research-side C04b tree-budget monitor was also hardened (M1–M3 unit tests 18/18; one pre-registered two-child E2E passed with cap 40000, trigger→inject→ack→final and persisted sidecar). That opt-in monitor is **not shipped in this bundle** and its state is single-writer, not a multi-process transaction. Details: [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md); results: https://github.com/DSM93721/rel-self-governance/blob/main/c04b-tree/C04B-TREE-HARDENING-RESULTS.md .
+**Research status (2026-12-25):** mechanism tests pass, but task efficacy is not confirmed; the external non-writable profile/OS boundary (G3) is still missing. In the small BudgetReply pilots prompt-only succeeded 1/3, feedback-only 2/3, a fixed external gate 3/3, and a self-selected bound reserve 3/3 — fixed enforcement helped in this narrow setting, but S did not beat F. The storageDomain probe also showed that its default `single` layout can lose concurrent cross-process updates, so the plugin still keeps its JSON sidecar ledger. Do not read these pilots as strong self-control or REL task-efficacy evidence. A separate research-side C04b tree-budget monitor was also hardened (M1–M3 unit tests 18/18; one pre-registered two-child E2E passed with cap 40000, trigger→inject→ack→final and persisted sidecar). From 0.4.0 that monitor is available as the **default-off** `tool-control` row described below; its state is single-writer, not a multi-process transaction. Details: [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md); results: https://github.com/DSM93721/rel-self-governance/blob/main/c04b-tree/C04B-TREE-HARDENING-RESULTS.md .
+
+### Experimental control row: tree-budget monitor (0.4.0+, default off)
+
+The fifth Host row, `tool-control` (`lib/control/index.js`), is an opt-in process-level control surface. With the shipped `enabled: false` it registers nothing. With `enabled: true` and a positive `cap`, it mounts the hardened C04b tree-budget monitor inside the Host: committed usage from the root and subagent tree is aggregated, strict `treeCumulative > cap` emits one `BUDGET_BREACH` JSONL alarm at the root's next pre-step, and the alarm text is injected into that step; sidecar state preserves crossing/emitted/pending across a normal single-writer restart. The experimental `alarm_emit`/`alarm_ack` tools are available only while enabled. It is not a cross-process transaction or an OS/security boundary, and it does not establish H4 or REL task efficacy. See [docs/CONTROL.md](docs/CONTROL.md).
 
 ## Agent presets
 
@@ -299,12 +303,13 @@ Removing the bundle takes the tool and both presets with it.
 cordis.patch.yml      # one patch, four inserted rows: tool-superop, tool-rel-0, preset-falsify, preset-soploop
 lib/index.js          # registers the single `sop` tool (zero host imports)
 lib/rel/*.js          # experimental REL-0 tools, soft commitment ledger/gates and numeric telemetry
+lib/control/*.js      # default-off experimental control row (hardened C04b tree-budget monitor)
 engine/*.mjs          # math, logic, cite, mem, code, priv, web, lang, sum, silence, telemetry, api
 bin/sop.mjs           # offline CLI: --selftest / --batch / one-shot ops
 test/                 # contract, schema subset check, preset composition check, prune check, session-check, effort-battery, fixtures
 locale/{en,zh}.json   # bundle title and description for Plugin Manager
 icon.svg              # bundle icon
-docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md
+docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md, CONTROL.md
 CHANGELOG.md          # what changed, with the measurements behind it
 .gitignore            # engine/mem.json (local runtime state) is never committed
 ```

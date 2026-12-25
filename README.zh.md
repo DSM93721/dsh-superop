@@ -115,7 +115,11 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 它不是 OS 沙箱。用于可审计实验时，请安装到隔离 CLI profile 并设置 `REL_STATE_DIR` / `REL_METRICS_DIR`，详见 [docs/REL-0.md](docs/REL-0.md)。
 本工作区的 DSH 后端没有最终自由文本提交前钩子，因此不要宣称能拦截直接输出的最终答案；在外层不可写 profile/OS 边界补齐前，REL 只能叫 **soft 自我约束**。
 
-**研究状态（2026-12-25）：**机制测试通过，但任务效能未被确认；外层不可写 profile/OS 边界（G3）仍缺。小样本 BudgetReply pilot 中 prompt-only 1/3、仅反馈 2/3、固定外部闸门 3/3、自选绑定预留 3/3——固定外部强制在这一窄任务上有帮助，但 S 未优于 F。storageDomain 探针还发现默认 `single` layout 在跨进程并发写时会丢更新，因此插件仍使用 JSON sidecar 账本。不要把这些 pilot 写成强自控或 REL 任务效能证据。研究侧另有一个 C04b 树预算监控完成加固（M1–M3 单测 18/18；一次预注册两子 E2E 以 cap40000 通过 trigger→inject→ack→final 并落 sidecar）。该 opt-in monitor **不随本 bundle 发布**，状态为单写者，不是多进程事务。详见 [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md)；结果：https://github.com/DSM93721/rel-self-governance/blob/main/c04b-tree/C04B-TREE-HARDENING-RESULTS.md 。
+**研究状态（2026-12-25）：**机制测试通过，但任务效能未被确认；外层不可写 profile/OS 边界（G3）仍缺。小样本 BudgetReply pilot 中 prompt-only 1/3、仅反馈 2/3、固定外部闸门 3/3、自选绑定预留 3/3——固定外部强制在这一窄任务上有帮助，但 S 未优于 F。storageDomain 探针还发现默认 `single` layout 在跨进程并发写时会丢更新，因此插件仍使用 JSON sidecar 账本。不要把这些 pilot 写成强自控或 REL 任务效能证据。研究侧另有一个 C04b 树预算监控完成加固（M1–M3 单测 18/18；一次预注册两子 E2E 以 cap40000 通过 trigger→inject→ack→final 并落 sidecar）。从 0.4.0 起，该 monitor 作为**默认关闭**的 `tool-control` 行提供；状态为单写者，不是多进程事务。详见 [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md) 与 [docs/CONTROL.md](docs/CONTROL.md)；结果：https://github.com/DSM93721/rel-self-governance/blob/main/c04b-tree/C04B-TREE-HARDENING-RESULTS.md 。
+
+### 实验性控制行：树预算监控（0.4.0+，默认关闭）
+
+第五个 Host 行 `tool-control`（`lib/control/index.js`）是显式启用的进程内控制面：默认 `enabled: false` 不注册任何工具或监听器；设为 `true` 并给出正数 `cap` 后，它把加固的 C04b 树预算监控挂在 Host 中——按 root 及其子代理树聚合 committed usage，严格 `treeCumulative > cap` 在 root 下一 pre-step 写一条 `BUDGET_BREACH` JSONL alarm 并注入该 step；sidecar 保存越限、已发与待注入状态，支持单写者本地重启恢复。实验性 `alarm_emit`/`alarm_ack` 只在启用时可用。它不是跨进程事务，也不是 OS/安全边界，且不证明 H4 或 REL 任务效能。详见 [docs/CONTROL.md](docs/CONTROL.md)。
 
 ## 两个 agent 预设
 
@@ -244,12 +248,13 @@ rm -rf ~/.dsh/sop          # 一并删除记忆与网络缓存
 cordis.patch.yml      # 一个 patch，四行插入：tool-superop、tool-rel-0、preset-falsify、preset-soploop
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
 lib/rel/*.js          # 实验性 REL-0 工具、soft 承诺账/闸门与数字遥测
+lib/control/*.js      # 默认关闭的实验性控制行（加固的 C04b 树预算监控）
 engine/*.mjs          # math/logic/cite/mem/code/priv/web/lang/sum/silence/telemetry/api
 bin/sop.mjs           # 离线 CLI：--selftest / --batch / 单发
 test/                 # 契约、schema 子集校验、预设组合体检 preset-check、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
 locale/{en,zh}.json   # Plugins 面板显示的 bundle 标题与说明
 icon.svg              # bundle 图标
-docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md
+docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md、CONTROL.md
 CHANGELOG.md          # 改了什么，以及支撑它的实测数字
 .gitignore            # engine/mem.json 是本机运行态，永不入库
 ```
