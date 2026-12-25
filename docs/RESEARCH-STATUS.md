@@ -1,0 +1,19 @@
+# REL research status (2026-12-25)
+
+This file records what the research currently supports for the experimental REL-0 tools in this bundle. It is a status note, not a guarantee.
+
+## Supported (mechanism-level)
+
+- Soft runtime gates, typed verify/deny feedback, `rel_submit`, optional close-gate steering, and numeric self-mirroring work in isolated headless sessions.
+- The turn-closing gate cannot retract free text already published; close-gate steering is capped.
+- `ctx.storageDomain` probes showed durable read-back after process restart, acknowledged-write crash survival, `already-open` on duplicate open, reopen after close, and forked child sessions not inheriting the parent's session-keyed record. See the research mirror's `r5a/storage-probe` results.
+
+## Not established
+
+- No task-efficacy confirmation for REL. Earlier CounterRun-24 and PolicyShift prompt-only arms scored 3/3; two H2 pilots had F and S both 3/3. Small BudgetReply pilots had P 1/3, feedback-only R 2/3, a fixed external gate 3/3, and a self-bound reserve S 3/3 — no evidence that S beats F.
+- No strong “self-control” claim. The external non-writable profile/OS boundary (G3) has not been built in the current environment; a model with equivalent OS access can still tamper with the soft ledger or plugin.
+- `storageDomain` is not yet the shipped ledger backend. Tests showed its default `single` layout lost one of two concurrent cross-process writes; `per-record` preserved different keys in a follow-up. No same-key transaction proof exists.
+- The forked child session does not automatically inherit a parent ledger keyed by session id; any recursive governance must explicitly pass the parent commitments and provide full-tree attribution.
+
+Full ledger, preregistrations, counterexamples, and the costed backlog:
+https://github.com/DSM93721/rel-self-governance

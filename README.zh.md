@@ -114,6 +114,8 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 它不是 OS 沙箱。用于可审计实验时，请安装到隔离 CLI profile 并设置 `REL_STATE_DIR` / `REL_METRICS_DIR`，详见 [docs/REL-0.md](docs/REL-0.md)。
 本工作区的 DSH 后端没有最终自由文本提交前钩子，因此不要宣称能拦截直接输出的最终答案；在外层不可写 profile/OS 边界补齐前，REL 只能叫 **soft 自我约束**。
 
+**研究状态（2026-12-25）：**机制测试通过，但任务效能未被确认；外层不可写 profile/OS 边界（G3）仍缺。小样本 BudgetReply pilot 中 prompt-only 1/3、仅反馈 2/3、固定外部闸门 3/3、自选绑定预留 3/3——固定外部强制在这一窄任务上有帮助，但 S 未优于 F。storageDomain 探针还发现默认 `single` layout 在跨进程并发写时会丢更新，因此插件仍使用 JSON sidecar 账本。不要把这些 pilot 写成强自控或 REL 任务效能证据。详见 [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md)。
+
 ## 两个 agent 预设
 
 两者都是 `cordis.patch.yml` 里的普通 `@deepseek-ai/dsh-agent-preset` 行。行 id 与预设 id 与被合并掉的原包

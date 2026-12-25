@@ -4,6 +4,10 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## Unreleased — research status notes (2026-12-25, docs only)
+
+README and REL-0 docs now state the current evidence boundary: mechanism-level tests pass, task efficacy is unconfirmed, G3 external non-writable boundary is missing, storageDomain default-layout concurrent updates lost one write in a probe, and BudgetReply fixed-gate 3/3 vs self-bound S 3/3 did not favor S. No runtime code changed in this documentation commit.
+
 ## 0.3.2 — REL-0 `metric_min` checker + fixed external gate mode (H2 pilot infrastructure)
 
 Adds `metric_min` commitments over REL counters (for example require `metricsCalls >= 1` before

@@ -149,6 +149,8 @@ The DSH backend in this workspace exposed no final-text pre-commit hook, so do n
 of direct final prose. Treat REL as **soft self-binding** until an external immutable profile/OS boundary
 is added.
 
+**Research status (2026-12-25):** mechanism tests pass, but task efficacy is not confirmed; the external non-writable profile/OS boundary (G3) is still missing. In the small BudgetReply pilots prompt-only succeeded 1/3, feedback-only 2/3, a fixed external gate 3/3, and a self-selected bound reserve 3/3 — fixed enforcement helped in this narrow setting, but S did not beat F. The storageDomain probe also showed that its default `single` layout can lose concurrent cross-process updates, so the plugin still keeps its JSON sidecar ledger. Do not read these pilots as strong self-control or REL task-efficacy evidence. Details: [docs/RESEARCH-STATUS.md](docs/RESEARCH-STATUS.md).
+
 ## Agent presets
 
 Both presets are ordinary `@deepseek-ai/dsh-agent-preset` rows in `cordis.patch.yml`. Row ids and preset
