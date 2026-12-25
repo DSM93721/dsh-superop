@@ -1,9 +1,10 @@
 # dsh-superop（`sop`）— DeepSeek Harness 的确定性外置工具面与证伪循环预设（中文说明）
 
-一个 DSH **bundle**，声明三个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
+一个 DSH **bundle**，声明四个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
 外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），
-外加两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 同时挂载内置**创造（Creator）模式**的工具面，
-循环里就能直接改 DSH 自己。全部在**你自己的机器**上、用**你自己的模型**运行：无托管服务、无账号、无遥测上报。
+外加实验性 **REL-0** 工具（`rel_bind`、`rel_verify`、`rel_status`、`rel_submit`、`rel_metrics`）做 soft 自缚闸门与确定性数字自我镜像；
+以及两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 挂载内置**创造（Creator）模式**工具面。
+全部在**你自己的机器**上、用**你自己的模型**运行：无托管服务、无账号、无遥测上报。
 
 > 英文概览见 [README.md](./README.md)。
 
@@ -74,7 +75,8 @@ node test/session-check.cjs <会话 id> --silence       # 审计一条真实会�
 QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档位电池
 ```
 
-重启应用（或在 Plugins 面板中操作，启用 HMR 时可直接热加载）。之后模型侧只看到一个工具 `sop`。
+重启应用（或在 Plugins 面板中操作，启用 HMR 时可直接热加载）。之后模型侧看到 `sop` 与实验性 REL-0 工具。
+REL 行在未使用 REL 工具或承诺前保持惰性，现有 `sop` 调用不受它的闸门影响。
 
 ## 可调用清单
 
@@ -96,6 +98,19 @@ QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # 思考档�
 | `sop:selftest` | 跑整套自测（共 154 项，137 项离线跑；其余由环境变量门控） | 否 | 否 |
 
 批量：`{"jobs":[{"op":...,"args":{...}}, ...]}` —— 一次调用多操作，逐项返回 `ok`/`err`，只读操作并发执行。
+
+### 实验性 REL-0：自缚闸门与数字自我镜像（0.3.0）
+
+本 bundle 新增第二个 Host 插件行 `tool-rel-0`（`lib/rel/index.js`），提供五个工具：`rel_bind` 选定任务特异的
+确定性检查（目前 `file_exists`、`file_contains`）与受闸门约束的工具；`rel_verify` 记录证据并返回 typed failure；
+`rel_status` 读取 sidecar 账本；`rel_submit` 只接受已验证且当前仍成立的承诺；`rel_metrics` 返回数字快照：
+token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/工具时延、Unicode 字符数、工作量、工具/工作流计数、
+回答表层逻辑信号、REL 事件计数，以及可观测的沉默代理指标（首字延迟、推理流字符、静默步骤、`sop silence:gate` 路由分布）。
+隐藏激活或私有思维链明确列为未测，不冒充估计。`turn-stopping` 监听器可在文本已发布后 steer 追加一步，但不能撤回已发文字。
+
+**soft 边界：**这是实验性研究原型。账本默认是 OS 临时目录下的 sidecar；若模型有完整文件系统/profile 权限，它可以改插件、账本或环境变量。
+它不是 OS 沙箱。用于可审计实验时，请安装到隔离 CLI profile 并设置 `REL_STATE_DIR` / `REL_METRICS_DIR`，详见 [docs/REL-0.md](docs/REL-0.md)。
+本工作区的 DSH 后端没有最终自由文本提交前钩子，因此不要宣称能拦截直接输出的最终答案；在外层不可写 profile/OS 边界补齐前，REL 只能叫 **soft 自我约束**。
 
 ## 两个 agent 预设
 
@@ -221,21 +236,22 @@ rm -rf ~/.dsh/sop          # 一并删除记忆与网络缓存
 ## 目录结构
 
 ```
-cordis.patch.yml      # 一个 patch，三行插入：tool-superop、preset-falsify、preset-soploop
+cordis.patch.yml      # 一个 patch，四行插入：tool-superop、tool-rel-0、preset-falsify、preset-soploop
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
+lib/rel/*.js          # 实验性 REL-0 工具、soft 承诺账/闸门与数字遥测
 engine/*.mjs          # math/logic/cite/mem/code/priv/web/lang/sum/silence/telemetry/api
 bin/sop.mjs           # 离线 CLI：--selftest / --batch / 单发
 test/                 # 契约、schema 子集校验、预设组合体检 preset-check、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
 locale/{en,zh}.json   # Plugins 面板显示的 bundle 标题与说明
 icon.svg              # bundle 图标
-docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）
+docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md
 CHANGELOG.md          # 改了什么，以及支撑它的实测数字
 .gitignore            # engine/mem.json 是本机运行态，永不入库
 ```
 
 0.2.0 合并前，这里是三个 profile bundle：`@dsm93721/dsh-superop`（工具面）、`@dsm93721/dsh-sop-loop`
-（`soploop` 预设）、`@local/dsh-falsify-mode`（`falsify` 预设）。现在三行都由本包声明，id 与配置逐字未变，
-被合并掉的两个包已从 profile 中移除注册。
+（`soploop` 预设）、`@local/dsh-falsify-mode`（`falsify` 预设）。原三行由本包声明，id 与配置逐字未变；
+0.3.0 新增第四行实验性 `tool-rel-0`。被合并掉的两个包已从 profile 中移除注册。
 
 - **0.2.1** —— 原 `soploop` 预设的 `tool-fs-search` 行缺 `sampleOverCapGlobResults`（DSH 0.3.0-rc.4 起该键必填、无回退），
   导致选用该预设时组合失败、面板显示「加载失败」；现补 `false`，与内置 standard 预设一致。
@@ -248,6 +264,8 @@ CHANGELOG.md          # 改了什么，以及支撑它的实测数字
   禁掉了，预设不挂就等于没有——旧 `soploop` 连压缩后端都没有）。`dsh-doc` 的路径不再照抄 `baseUrl`
   （profile 目录下解析不到 `@deepseek-ai/*`，实测 MODULE_NOT_FOUND），改锚 `profileContext.installAnchor`，
   三级回退后拿不到就返回 `[]`：缺 skill 是降级，不是崩。新增 `test/preset-check.mjs` 守这套形状，当前 47/47。
+- **0.3.0** —— 新增实验性 soft REL-0 行（`rel_bind`、`rel_verify`、`rel_status`、`rel_submit`、`rel_metrics`）。
+  这是研究原型：数字测量来自可观测会话事件；沉默只是代理指标；自缚不是 OS 边界。现有 `sop` 操作与两个预设不变。
 
 ## 许可
 

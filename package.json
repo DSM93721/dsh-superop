@@ -1,9 +1,9 @@
 {
   "name": "@dsm93721/dsh-superop",
-  "version": "0.2.9",
+  "version": "0.3.0",
   "type": "module",
   "license": "MIT",
-  "description": "sop: one DSH tool with ~35 deterministic operations (exact math, propositional-logic verdicts with counterexamples, citation anti-hallucination audits, memory/file slices, real code runs, token cost, privacy-gated web, ledger writes, self-telemetry) plus two falsification-loop agent presets, SOP Loop carrying the full Creator tool surface (plugin install, runtime inspection, skills, delegation, plan mode). Bilingual docs, measured limits.",
+  "description": "sop: one DSH tool with ~35 deterministic operations (exact math, propositional-logic verdicts with counterexamples, citation anti-hallucination audits, memory/file slices, real code runs, token cost, privacy-gated web, ledger writes, self-telemetry), two falsification-loop agent presets (SOP Loop carries the full Creator tool surface), and the experimental soft REL-0 self-binding gate plus numeric self-mirror telemetry. Bilingual docs, measured limits.",
   "keywords": [
     "dsh",
     "cordis",
@@ -13,7 +13,9 @@
     "anti-hallucination",
     "privacy",
     "reasoning-effort",
-    "falsification"
+    "falsification",
+    "self-governance",
+    "telemetry"
   ],
   "main": "lib/index.js",
   "exports": {

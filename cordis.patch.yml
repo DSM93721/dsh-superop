@@ -9,6 +9,11 @@
     - id: tool-superop
       name: './lib/index.js'
 
+    # 1b) REL-0（实验性 soft）：自缚承诺闸门 + 数字自我镜像遥测
+    - id: tool-rel-0
+      name: './lib/rel/index.js'
+      config: {}
+
     # 2) 预设 `falsify`：纯提示词证伪循环，不依赖 sop —— 原 @local/dsh-falsify-mode
     - id: preset-falsify
       name: '@deepseek-ai/dsh-agent-preset'

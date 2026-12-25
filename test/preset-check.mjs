@@ -50,9 +50,10 @@ try { patch = loadPatch(patchPath); T('yaml-parse', Array.isArray(patch)); } cat
 if (!Array.isArray(patch)) report();
 const inserted = patch[0] && patch[0].insert ? patch[0].insert : [];
 const byId = Object.fromEntries(inserted.map((r) => [r.id, r]));
-T('rows-inserted', inserted.length === 3 && !!byId['tool-superop'] && !!byId['preset-falsify'] && !!byId['preset-soploop'], inserted.map((r) => r.id).join(','));
+T('rows-inserted', inserted.length === 4 && !!byId['tool-superop'] && !!byId['tool-rel-0'] && !!byId['preset-falsify'] && !!byId['preset-soploop'], inserted.map((r) => r.id).join(','));
 // sop 是 Host 行，预设靠继承看到它；漏了这行 = 所有预设都没有 sop。
 T('sop-host-row-first', inserted[0] && inserted[0].id === 'tool-superop' && /^\.\/lib\/index\.js$/.test(String(inserted[0].name)), inserted[0] && inserted[0].name);
+T('rel-host-row-present', byId['tool-rel-0'] && /^\.\/lib\/rel\/index\.js$/.test(String(byId['tool-rel-0'].name)), byId['tool-rel-0'] && byId['tool-rel-0'].name);
 
 const presets = ['preset-falsify', 'preset-soploop'].map((id) => ({ id, cfg: (byId[id] || {}).config })).filter((p) => p.cfg);
 T('presets-declared', presets.length === 2, presets.map((p) => p.id).join(','));

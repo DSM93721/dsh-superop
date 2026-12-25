@@ -1,0 +1,25 @@
+# REL self-governance (prototype)
+
+Soft REL-0 self-binding gates and a deterministic numeric self-mirror for DeepSeek Harness 0.3.0-rc.5.
+
+## Tools
+
+- `rel_bind`: declare task-specific commitments. Checkers are fixed: `file_exists`, `file_contains` on a workspace-relative file. Scope lists the tools blocked until the check passes; default `present` + `rel_submit`.
+- `rel_verify`: run checkers and record evidence; failures become typed tool errors with corrective context.
+- `rel_status`: read the current sidecar ledger.
+- `rel_submit`: final check of every commitment; accepts only current, verified evidence.
+- `rel_metrics`: numeric snapshot for this session — token usage, latencies, character counts, workload, tools/workflow, answer-surface signals, REL events, and measurable silence proxies.
+
+## Measurement boundary
+
+Token counts come from provider-reported `assistant/message.usage`. First-visible and reasoning-lead latencies come from DSH's timed stream records. The silence fields are observable proxies only. They are **not** hidden activations, private chain-of-thought, or subjective experience. Difficulty is reported as a measurable workload/correlate vector, not a validated difficulty score.
+
+## Soft boundary
+
+This is a research prototype, not an OS sandbox. The plugin assumes it is installed in an isolated CLI profile and that a malicious model is out of scope. A model with full access to the ledger files or plugin source could tamper with them. Gate denials are enforced while the in-memory ledger is intact; direct final free text is not intercepted. A `turn-stopping` listener may steer once more after already-published text, with a cap.
+
+## Configuration
+
+The bundle patch supplies `{}`. Environment variables for an isolated run: `REL_WORKSPACE_ROOT`, `REL_STATE_DIR`, `REL_METRICS_DIR`, `REL_ALLOW_EMPTY_SUBMIT=1`, `REL_ALWAYS_SUBMIT=1`, `REL_MAX_STEER`, `REL_SILENCE_MS`, `REL_GUIDANCE=0`.
+
+Default workspace root is the Host process cwd. Default state is under the OS temp directory. The ledger is a sidecar keyed by session id; it can be reloaded by the same session id, but it is not part of the session log.

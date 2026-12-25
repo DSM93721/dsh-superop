@@ -4,6 +4,34 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.3.0 — experimental REL-0: soft self-binding gates + numeric self-mirror
+
+Adds a fourth Host row, `tool-rel-0` (`lib/rel/index.js`), as an **experimental research prototype**.
+Existing `sop` operations and both presets are unchanged.
+
+- **Tools:** `rel_bind` (workspace-relative `file_exists` / `file_contains` commitments with a tool-name
+  scope), `rel_verify` (deterministic check + evidence), `rel_status`, `rel_submit` (final current-state
+  check), and `rel_metrics`.
+- **Enforcement:** synchronous `ctx.tools.guard` denies scoped tools while a commitment is unverified or
+  stale (`REL_VERIFY_REQUIRED` / `REL_VERIFY_STALE`); failed verify/submit return typed errors with
+  corrective context via `tools/post-execute`; `agent/turn-stopping` may `steer` an extra step for an
+  unsubmitted ledger, capped by `maxSteer`. It cannot retract already-published text.
+- **Measured in the DSH 0.3.0-rc.5 isolated CLI E2E (three test sessions):** one `rel_submit` was denied
+  with `REL_VERIFY_REQUIRED` before the artifact existed, then passed after `rel_verify`; one verify
+  returned `REL_VERIFY_FAILED` and recovered after fixing the artifact; one turn-stopping steer produced
+  a second assistant step that submitted (`steerCount=1`). The telemetry snapshot reported provider
+  token fields, latencies, character/workload counters, and a real `sop silence:gate` route (`DIRECT`)
+  with `silence.unmeasured` explicitly listing hidden activations/private chain-of-thought.
+- **Telemetry boundary:** token accounting comes from `assistant/message.usage` when the adapter reports
+  it; first-visible latency and reasoning-stream spans/chars come from timed DSH stream records. Silence
+  metrics are observable proxies, not hidden state. Task difficulty is a measurable workload/correlate
+  vector, not a validated score. Reasoning token share is `null` when the provider reports no
+  `reasoningTokens` field (this test model did not), never fabricated as zero.
+- **Soft boundary:** the ledger is a sidecar; a model with full filesystem/profile access can tamper
+  with the linked plugin, ledger, or env. This is not an OS sandbox and does not intercept direct final
+  prose. Use an isolated CLI profile and external immutable boundary for confirmatory experiments.
+  Unit tests: `node --test test/rel-0/*.test.mjs`; detailed boundary notes in `docs/REL-0.md`.
+
 ## 0.2.9 — `agent:cost`: session-tree usage / wall-time meter (from the D3 team research)
 
 **New read-only op `agent:cost{parent?,session?,recent?,top?}`** — the r3 D3 study repeatedly hit

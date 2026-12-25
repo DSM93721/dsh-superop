@@ -1,11 +1,13 @@
 # dsh-superop (`sop`) — deterministic tool surface and falsification presets for DeepSeek Harness
 
-One DSH **bundle** declaring three plugin rows: the `sop` tool exposing ~29 operations — exact math,
+One DSH **bundle** declaring four plugin rows: the `sop` tool exposing ~29 operations — exact math,
 formal logic checks, anti-hallucination citation audits, external memory, real code execution,
-language/token cost, network fetch behind a privacy gate, ledger writing, and agent telemetry — plus two
-agent presets, `falsify` and `soploop`; from 0.2.4 `soploop` also mounts the built-in **Creator** mode's
-tool surface, so the loop can install and modify DSH itself. Everything runs on **your** machine, with
-your model. No hosted service, no account.
+language/token cost, network fetch behind a privacy gate, ledger writing, and agent telemetry — plus the
+experimental **REL-0** tools (`rel_bind`, `rel_verify`, `rel_status`, `rel_submit`, `rel_metrics`) for
+soft self-binding gates and deterministic numeric self-mirroring. It also declares two agent presets,
+`falsify` and `soploop`; from 0.2.4 `soploop` mounts the built-in **Creator** mode's tool surface, so the
+loop can install and modify DSH itself. Everything runs on **your** machine, with your model. No hosted
+service, no account.
 
 > 中文完整说明见 [README.zh.md](./README.zh.md)，本节为英文概览。
 
@@ -99,8 +101,9 @@ node test/session-check.cjs <session-id> --silence     # audit what a real sessi
 QIANWEN_API_KEY=… SOP_BASE_URL=… node test/effort-battery.mjs   # reasoning-effort battery
 ```
 
-Restart the app (or use the Plugins panel, which hot-reloads when HMR is enabled). The model then sees a
-single tool named `sop`.
+Restart the app (or use the Plugins panel, which hot-reloads when HMR is enabled). The model then sees
+`sop` plus the experimental REL-0 tools. The REL row is inert unless a REL tool or a scoped commitment
+is used; existing `sop` calls do not go through its gate.
 
 ## What the model can call
 
@@ -122,6 +125,27 @@ single tool named `sop`.
 | `sop:selftest` | run the whole suite (137 offline checks of 154; the rest gated behind env flags) | no | no |
 
 Batch: `{"jobs":[{"op":...,"args":{...}}, ...]}` — one call, per-item `ok`/`err`, read-only jobs run concurrently.
+
+### Experimental REL-0: self-binding gates + numeric self-mirror (0.3.0)
+
+The bundle mounts a second Host plugin row, `tool-rel-0` (`lib/rel/index.js`). It adds five tools:
+`rel_bind` declares task-specific deterministic checks (currently `file_exists`, `file_contains`) over
+workspace-relative artifacts and names the tools they gate; `rel_verify` records evidence and returns
+typed failures; `rel_status` reads the sidecar ledger; `rel_submit` accepts only verified, still-current
+commitments; `rel_metrics` returns a numeric snapshot of tokens (input/output/cache/reasoning when the
+provider reports them), wall/step/tool latencies, Unicode character counts, workload, tool/workflow
+topology, answer-surface signals, REL events, and observable silence proxies (first-visible latency,
+reasoning-stream chars, silent steps, and `sop silence:gate` route counts). Hidden activations or private
+chain-of-thought are explicitly listed as unmeasured, not estimated. A `turn-stopping` listener may
+steer an additional step after free text is published; it cannot retract published text.
+
+**Soft boundary:** this is an experimental research prototype. The ledger is a sidecar under the OS temp
+state directory by default; a model with full filesystem/profile access can tamper with the linked
+plugin, ledger, or environment. It is not an OS sandbox. For auditable experiments, install it in an
+isolated CLI profile and set `REL_STATE_DIR` / `REL_METRICS_DIR`; see [docs/REL-0.md](docs/REL-0.md).
+The DSH backend in this workspace exposed no final-text pre-commit hook, so do not expect interception
+of direct final prose. Treat REL as **soft self-binding** until an external immutable profile/OS boundary
+is added.
 
 ## Agent presets
 
@@ -267,22 +291,24 @@ Removing the bundle takes the tool and both presets with it.
 ## Layout
 
 ```
-cordis.patch.yml      # one patch, three inserted rows: tool-superop, preset-falsify, preset-soploop
+cordis.patch.yml      # one patch, four inserted rows: tool-superop, tool-rel-0, preset-falsify, preset-soploop
 lib/index.js          # registers the single `sop` tool (zero host imports)
+lib/rel/*.js          # experimental REL-0 tools, soft commitment ledger/gates and numeric telemetry
 engine/*.mjs          # math, logic, cite, mem, code, priv, web, lang, sum, silence, telemetry, api
 bin/sop.mjs           # offline CLI: --selftest / --batch / one-shot ops
 test/                 # contract, schema subset check, preset composition check, prune check, session-check, effort-battery, fixtures
 locale/{en,zh}.json   # bundle title and description for Plugin Manager
 icon.svg              # bundle icon
-docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md)
+docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md
 CHANGELOG.md          # what changed, with the measurements behind it
 .gitignore            # engine/mem.json (local runtime state) is never committed
 ```
 
 Before the 0.2.0 merge this was three profile bundles: `@dsm93721/dsh-superop` (the tool),
 `@dsm93721/dsh-sop-loop` (the `soploop` preset) and `@local/dsh-falsify-mode` (the `falsify` preset).
-All three plugin rows now come from this one package, with the same ids and the same declared
-configuration; the two absorbed packages are no longer registered in the profile.
+All three original rows now come from this one package, with the same ids and the same declared
+configuration; the two absorbed packages are no longer registered in the profile. 0.3.0 adds the fourth
+experimental `tool-rel-0` row described above.
 
 - **0.2.1** — the `soploop` preset carried `tool-fs-search` without `sampleOverCapGlobResults`, which is
   required without a fallback since DSH 0.3.0-rc.4, so selecting that preset failed to compose (the
@@ -298,6 +324,10 @@ configuration; the two absorbed packages are no longer registered in the profile
   compaction backend (the Web profile disables the host rows, so an unmounted preset had none). The
   `dsh-doc` skill path anchors on `profileContext.installAnchor` instead of the bundle's own `baseUrl`,
   which cannot resolve `@deepseek-ai/*` from the profile directory. `test/preset-check.mjs` guards it.
+- **0.3.0** — adds the experimental soft REL-0 row (`rel_bind`, `rel_verify`, `rel_status`, `rel_submit`,
+  `rel_metrics`). This is a research prototype: numeric measurements are deterministic snapshots of
+  observable session events; silence is a proxy; self-binding is not an OS boundary. Existing `sop`
+  operations and both presets are unchanged.
 
 ## License
 
