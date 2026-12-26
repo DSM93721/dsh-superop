@@ -14,10 +14,54 @@ or hard scheduler.
    (tokens, compute, wall-clock, dependencies) and feedback speed.
 4. **Start cheap and fast / 从低成本、快反馈开始.** Pick the task with the lowest cost, fastest feedback
    and highest power to kill a wrong assumption. Do not start with the most expensive experiment.
+   **Cheap-first is a portfolio rule, not a serial subproject rule:** keep 2–3 inexpensive falsifiable
+   arms in flight across subprojects/hypotheses; re-rank them by cost × feedback speed × information;
+   pause and switch when one stalls; let results from different arms cross-fertilize—while each arm has
+   its own criterion, budget and stopping rule. Converge only when mature enough to deliver.
 5. **Record and loop / 回写经验并循环.** After each small task, write the result and reusable lesson into
    `LAB.md` (`## 循环` / `## 经验`), including failures and counterexamples. Let evidence decide whether
    to revise the decomposition or the goal; stop only when the goal criterion is satisfied by data.
+6. **Feed validated lessons back / 回写工具.** Once a lesson is verified, update the workflow and the
+   plugin/persona code and tests so later sessions inherit it; a report alone is not enough.
 
 Anti-patterns: throwing more compute/agents at a stuck problem, listing grand visions without a
 verifiable criterion, choosing the priciest route before decomposing cost/feedback speed, filtering too
 early in free association, or hiding failed attempts instead of writing them into the experience ledger.
+
+## Evidence-scope discipline / 证据充分性纪律（0.11.0+）
+
+7. **Component success is not goal success / 组件修复通过≠总体目标或效果门槛通过.** An upstream
+   model fit, model-selection rate, API return or other local pass supports only that subclaim. Report
+   effect, budget, failed gates and untested boundaries separately; never promote a local PASS into a
+   system success. A fitted 4-state HMM may select correctly yet miss the timely-detection threshold.
+8. **Audit fresh data, cost scope and scoring edges / 审计新域、成本口径与评分边界.** Before claiming
+   fresh seeds, use machine audit over a wide index superset of candidate domain constants in source,
+   not a handwritten list; disclose contamination without rewriting old evidence. First confirm what a
+   cost metric counts: measured `rel_metrics` can be root-session-only, so child costs need separate
+   session logs and explicit concurrency caveats—never call a parent delta or cumulative total net
+   savings. Give every scoring threshold a just-outside/just-inside counterexample test (for example,
+   "at least two numeric anchors" must reject a one-anchor report). Major conclusions still go to a
+   fresh verifier that rereads primary sources and recomputes.
+
+## User-facing communication / 对外表达（0.12.0+）
+
+9. **Be cautious in reasoning, affirmative with the user / 内审慎、外肯定.** Keep skepticism, alternative
+   hypotheses and uncertainty in internal reasoning. In the user-facing answer, start by saying what the
+   result/fact/next action is, in the affirmative, and use positive statements for established facts.
+   Avoid stacking “not yet / does not prove / cannot” disclaimers that dilute the main conclusion.
+10. **Reserve negative framing for necessary boundaries / 只把否定用于必要边界.** Use negative or limiting
+    language only when it is technically or factually necessary for safety, decisions or credibility, or
+    when the user explicitly asks for risks. Put essential limits in one compact note after the
+    conclusion; if certainty exists, say so, and if uncertain, say “uncertain” with the key reason—do not
+    substitute vague conservatism for an answer.
+
+## Final handoff / 最终交接（0.13.0+）
+
+11. **The sender must complete the commitment / 最终交接由发送方完成承诺.** In controlled synthetic parent-child
+    handoffs (P48/P49; see the research workspace), defensive wording with the same evidence shifted
+    receivers from action to ASK_CHILD/ESCALATE; telling the parent “you are authorized and final” did not
+    restore first-pass acceptance. End the last inter-agent message with one clear recommendation or
+    judgment, its evidence boundary and next step, and who owns it. Keep adversarial alternatives in
+    internal reasoning; do not let “cannot guarantee / cannot confirm / please decide” absorb the
+    conclusion or push responsibility back to the parent. If evidence truly is insufficient, still commit
+    affirmatively: “I cannot decide yet; X is missing and Y must supply it.” That is a commitment too.

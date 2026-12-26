@@ -4,6 +4,42 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.13.0 — final inter-agent handoff commitment
+
+Adds a final-handoff rule to the SOP Loop persona, [docs/METHOD.md](docs/METHOD.md), README/README.zh
+and locale metadata. Controlled synthetic handoff experiments (P48/P49 in the local research
+workspace) found that defensive wording with identical evidence shifted parent agents toward
+ASK_CHILD/ESCALATE, and telling the parent “you are authorized and final” did not restore first-pass
+acceptance. The persona now requires the sender to complete the commitment in the last message: one
+clear recommendation or judgment, evidence boundary, next step and owner; internal reasoning may
+remain adversarial; an insufficient-evidence report still commits to a specific missing item and
+supplier. `test/preset-check.mjs` adds exact-term and exact-phrase assertions; `package.json` version
+0.13.0. Local source only; not installed, published or uploaded.
+
+## 0.12.0 — cautious reasoning, affirmative user-facing answers
+
+Adds a user-facing communication rule to the SOP Loop persona, [docs/METHOD.md](docs/METHOD.md),
+README/README.zh and locale metadata. Internal reasoning remains skeptical and counterexample-aware;
+the user-facing reply now leads with **what the result/fact/next action is**, uses affirmative
+statements for established facts, and reserves “not yet / cannot / does not prove” for technically
+necessary boundaries (safety, decisions, credibility, or explicit risk questions). Essential limits
+are consolidated into one note after the conclusion; uncertainty is stated plainly with its key
+reason rather than replaced by vague hedging. `test/preset-check.mjs` adds exact-term and exact-phrase
+assertions; `package.json` version 0.12.0.
+
+## 0.11.0 — embed evidence-scope discipline in SOP Loop
+
+Adds a verified evidence-scope paragraph to the SOP Loop persona, `docs/METHOD.md`,
+README/README.zh and locale metadata: **component fix passing ≠ overall goal/effect threshold
+passing**; local model-fit/model-selection/API success cannot be promoted to system success.
+Fresh-seed claims require machine audit over a wide seed-index superset of source domain constants,
+not a handwritten prior list; contamination is disclosed and old evidence preserved. Confirm cost
+metric scope before interpreting: measured `rel_metrics` can be root-session-only, so child costs
+need separate session logs with concurrency caveats and parent deltas/cumulatives are not net
+savings. Each scoring threshold needs a just-outside/just-inside counterexample test (an “at least
+two numeric anchors” gate must reject one anchor). Major conclusions still require a fresh verifier.
+`test/preset-check.mjs` adds exact-term and exact-phrase assertions; `package.json` version 0.11.0.
+
 ## 0.10.0 — embed the difficult-problem methodology in SOP Loop
 
 Adds the user-specified working method to the SOP Loop persona (and documents it in README/README.zh and

@@ -65,8 +65,22 @@ T('presets-declared', presets.length === 1 && presets[0].id === 'preset-soploop'
 const flatten = (list, prefix = '') => (list || []).flatMap((r) => (r.group ? flatten(r.config, prefix + r.id + '/') : [[prefix + r.id, r]]));
 const soploopFlat = flatten(byId['preset-soploop']?.config?.plugins);
 const personaText = (soploopFlat.find(([id]) => id.split('/').pop() === 'persona')?.[1]?.config?.prefix) || '';
-const methodTerms = ['自由联想', '大目标', '小目标', '成本最低', '反馈最快', '## 经验'];
+const methodTerms = ['自由联想', '大目标', '小目标', '成本最低', '反馈最快', '跨子项目', '并行', '插件代码', '## 经验'];
 T('soploop/difficult-problem-methodology', methodTerms.every((term) => personaText.includes(term)), `terms=${methodTerms.join(',')}`);
+const nonSerialPhrase = '这里的“先做”不等于串行做完一个子项目才开下一个';
+T('soploop/parallel-portfolio-not-serial', personaText.includes(nonSerialPhrase), nonSerialPhrase);
+const evidenceTerms = ['组件修复通过≠总体目标或效果门槛通过', '机器审计', '子会话日志', '反例测试', 'fresh验证者'];
+T('soploop/evidence-scope-discipline', evidenceTerms.every((term) => personaText.includes(term)), `terms=${evidenceTerms.join(',')}`);
+const componentFixPhrase = '组件修复通过≠总体目标或效果门槛通过';
+T('soploop/component-fix-not-goal-success', personaText.includes(componentFixPhrase), componentFixPhrase);
+const userFacingTerms = ['对外表达', '先直接说“是什么、得到了什么、现在能做什么”', '肯定句', '只有技术或事实必要', '不用空泛保守代替答案'];
+T('soploop/user-facing-affirmative-style', userFacingTerms.every((term) => personaText.includes(term)), `terms=${userFacingTerms.join(',')}`);
+const affirmativePhrase = '确定就说确定，不确定就明确说“不确定”并给关键理由，不用空泛保守代替答案';
+T('soploop/affirmative-not-vague-hedging', personaText.includes(affirmativePhrase), affirmativePhrase);
+const finalHandoffTerms = ['最终交接（P48/P49实测回写）', '一句明确建议或判断', '证据边界和下一步', '不要让“不保证/不排除/不能确认/请你决定”吞掉结论', '不能替代下级在最终消息里明确表态'];
+T('soploop/final-handoff-commitment', finalHandoffTerms.every((term) => personaText.includes(term)), `terms=${finalHandoffTerms.join(',')}`);
+const insufficientEvidenceCommitment = '若证据确实不足，用肯定句明确说“现在不能决定，缺X，需向Y补取”，这也是承诺';
+T('soploop/insufficient-evidence-still-commitment', personaText.includes(insufficientEvidenceCommitment), insufficientEvidenceCommitment);
 
 // --- 3. 包名可解析 -----------------------------------------------------------------
 const resolveName = (name) => {
