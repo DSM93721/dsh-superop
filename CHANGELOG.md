@@ -4,6 +4,15 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.15.0 — external-first research discipline
+
+Adds an external-first research rule to the SOP Loop persona, AGENTS.md, docs/METHOD, README/README.zh, and
+the preset check. Any experiment over five minutes must state the strongest existing baseline, the target
+to beat, and the decision it could change. Prefer existing benchmarks/code (TSB-AD/TSB-UAD/TimeEval) and
+reproduce strong baselines before custom work. Subagents are differentiated by source/role rather than used
+as same-model consensus. Spend compute on public benchmarks and real-data/baseline reproduction, not private
+sample loops; pull detector work back to action/cost/net-benefit. Version 0.15.0. Local source only.
+
 ## 0.14.0 — route web research across backends
 
 Adds a web-source-routing rule to the SOP Loop persona, AGENTS.md, docs/METHOD, README/README.zh,

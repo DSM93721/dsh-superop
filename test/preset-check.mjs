@@ -83,6 +83,8 @@ const insufficientEvidenceCommitment = '若证据确实不足，用肯定句明�
 T('soploop/insufficient-evidence-still-commitment', personaText.includes(insufficientEvidenceCommitment), insufficientEvidenceCommitment);
 const webSearchRuleTerms = ['SOP `web:*` 的 Bing 结果常偏国内', 'GitHub 可先试国内可达路线或缓存/CDN镜像', '内置的 `web_search`/fetch（DeepSeek 自带）', '不要反复打同一个失败域名', '区分来源原文与自己的推断'];
 T('soploop/web-source-routing', webSearchRuleTerms.every((term) => personaText.includes(term)), webSearchRuleTerms.join(','));
+const externalFirstTerms = ['外部先行', '超过 5 分钟', '已有最强基线', '会改变哪个决定', 'TSB-AD/TSB-UAD/TimeEval', '角色分化', '信息价值', '决策级'];
+T('soploop/external-first-research-discipline', externalFirstTerms.every((term) => personaText.includes(term)), externalFirstTerms.join(','));
 
 // --- 3. 包名可解析 -----------------------------------------------------------------
 const resolveName = (name) => {

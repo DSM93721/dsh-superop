@@ -76,3 +76,15 @@ early in free association, or hiding failed attempts instead of writing them int
     unavailable or incomplete, switch immediately to the built-in search/fetch path. Never keep retrying
     one failing URL or treat an empty result as proof that a source does not exist. Diversify sources and
     separate what the source says from what we infer.
+
+## Research throughput / 外部先行（0.15.0+）
+
+13. **External-first, role-differentiated, decision-level research.** Before any experiment longer than five
+    minutes, record the strongest existing baseline, the baseline you expect to beat, and the decision the
+    result would change; otherwise do not run it. Prefer existing benchmarks/code (verify TSB-AD/TSB-UAD/
+    TimeEval availability, count-type fit and runnable reference baselines; reproduce 1–2 before developing
+    custom methods). Differentiate subagents by paper/repo/data/reproduction/adversarial role rather than
+    asking same-model clones for consensus. Measure information value: spend compute on public-benchmark
+    sweeps and real-data/baseline reproductions, not 20-minute private sample loops. Pull detector work back
+    to the decision level: cheap always-on monitoring, sleep, LLM waking and isolated investigation must be
+    compared with always-on/human baselines with costs and net benefit on an actionable task.

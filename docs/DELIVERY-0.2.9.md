@@ -43,5 +43,5 @@
 
 - 这些改动只减少误测/返工与越界风险；它们**不**证明多智能体比单代理更值得（D3 研究本身是 exploratory/复核 ISSUES）。
 - 硬闸不能阻止第一次超支；`agent:pack` 仍需调用方使用，未自动串进 workflow 模板。
-- 桌面 GUI 中 `agent:pack` 的 `file` 相对路径按 Host 进程 cwd 解析（本次是 `C:\Users\benin\.dsh\profiles\desktop`，不是会话工作区）；实测相对路径 ENOENT，应传工作区绝对路径或相对 Host cwd 的有效路径。
+- 桌面 GUI 中 `agent:pack` 的 `file` 相对路径按 Host 进程 cwd 解析（本次是 Host profile 目录 `<host-profile-dir>`，不是会话工作区）；实测相对路径 ENOENT，应传工作区绝对路径或相对 Host cwd 的有效路径。
 - depth-2 结论只覆盖 spawn `subagent`；d2 的上下文仍显示 `subagent_fork` 为 `current 2, maximum 1`，不能外推到 fork。
