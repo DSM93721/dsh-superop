@@ -197,6 +197,8 @@ The bundle ships one ordinary `@deepseek-ai/dsh-agent-preset` row, `preset-soplo
 not only read it. Since 0.9.0 the former prompt-only `falsify` preset has been removed at the user's
 request; SOP Loop is the only agent preset shipped in this bundle.
 
+**Difficult-problem methodology (0.10.0+, in the SOP Loop persona):** when a problem is hard or research stalls, **first free-associate** — generate many directions, analogies, counterexamples, red flags and unexpected paths without premature judgment; **then converge on one big goal** stated as a verifiable criterion (scope, non-goals, what failure would mean); **decompose it into small goals/tasks**, labelling each with cost (tokens/compute/wall-clock/dependencies) and feedback speed; **start with the cheapest, fastest-feedback task that can most cheaply kill a wrong assumption**, not the most expensive experiment. After each task, write the result and reusable lesson into `LAB.md` (`## 循环` / `## 经验`, including failures and counterexamples), then revise the decomposition or goal from evidence. Divergence is not a conclusion and a big goal is not a slogan.
+
 The loop: `goal → hypothesis → refutation test → time-boxed experiment → verdict → revised hypothesis →
 journal`, repeated until the goal's criterion is satisfied by data. The journal is `LAB.md` in the
 workspace: `## 目标` one verifiable criterion, `## 循环` one table row per round
@@ -339,7 +341,7 @@ bin/sop.mjs           # offline CLI: --selftest / --batch / one-shot ops
 test/                 # contract, schema subset check, preset composition check, prune check, session-check, effort-battery, fixtures
 locale/{en,zh}.json   # bundle title and description for Plugin Manager
 icon.svg              # bundle icon
-docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md, CONTROL.md, BLACKBOARD.md, ALGEDONIC.md, OUTCOME-TYPING.md
+docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md, CONTROL.md, BLACKBOARD.md, ALGEDONIC.md, OUTCOME-TYPING.md, METHOD.md
 CHANGELOG.md          # what changed, with the measurements behind it
 .gitignore            # engine/mem.json (local runtime state) is never committed
 ```

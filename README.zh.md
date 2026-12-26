@@ -157,6 +157,8 @@ config 键集合都一致（`test/preset-check.mjs` 每次都比对），所以�
 改 DSH 自己，而不只是读。0.9.0 起按用户要求移除了原来的纯提示词 `falsify` 预设；SOP Loop 是本 bundle
 唯一保留的 agent 预设。
 
+**难题工作法（0.10.0+，写入 SOP Loop persona）：** 遇到困难问题或研究停滞，先**自由联想**——不评判地列出多种方向、类比、反例、红旗与意外路径，保持发散；再收敛为一句可验证判据的**大目标**（范围、不做什么、怎样算失败）；把大目标拆成**小目标/任务树**，标注每项成本（token/算力/墙钟/依赖）与反馈速度；从**成本最低、反馈最快、最能杀死错误假设**的一项开始做，不先堆最贵实验。每做完一项，把结果与可复用规律写回 `LAB.md` 的 `## 循环`/`## 经验`（失败与反例同样写），再由证据决定回到拆解还是重设目标。发散不是结论，大目标不是口号。
+
 循环：`目标 → 假设 → 证伪判据 → 限时实验 → 判定 → 修正假设 → 记录`，直到目标判据被数据满足。
 账本是工作区 `LAB.md`：`## 目标` 一句可验证判据、`## 循环` 每轮一行
 （`| n | H | 判据 | 预算 | 结果 | 证据 | 下一步 |`）、`## 经验` 一行一条可复用规律。每轮先写文件再推进，
@@ -279,7 +281,7 @@ bin/sop.mjs           # 离线 CLI：--selftest / --batch / 单发
 test/                 # 契约、schema 子集校验、预设组合体检 preset-check、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
 locale/{en,zh}.json   # Plugins 面板显示的 bundle 标题与说明
 icon.svg              # bundle 图标
-docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md、CONTROL.md、BLACKBOARD.md、ALGEDONIC.md、OUTCOME-TYPING.md
+docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md、CONTROL.md、BLACKBOARD.md、ALGEDONIC.md、OUTCOME-TYPING.md、METHOD.md
 CHANGELOG.md          # 改了什么，以及支撑它的实测数字
 .gitignore            # engine/mem.json 是本机运行态，永不入库
 ```

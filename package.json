@@ -1,6 +1,6 @@
 {
   "name": "@dsm93721/dsh-superop",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "license": "MIT",
   "description": "DeepSeek Harness (DSH) / Cordis plugin bundle: deterministic sop tool, root outcome typing for payload-level tool failures, REL self-governance, default-off tree-budget control, algedonic exception advisories, file blackboard coordination, and the SOP Loop agent preset. Bilingual docs with explicit boundaries.",

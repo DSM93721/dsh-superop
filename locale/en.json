@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Sop deterministic tool surface and agent control plugins",
-    "description": "One bundle for deterministic tools and runtime control: `sop` (math, logic proofs, citation audits, memory slices, real code runs, privacy-gated web), outcome typing that wraps payload-level tool failures as ToolOutcomeError, experimental REL self-governance, and default-off control, blackboard and algedonic advisory rows. Includes the SOP Loop agent preset, which also mounts the Creator tool surface."
+    "description": "One bundle for deterministic tools and runtime control: `sop` (math, logic proofs, citation audits, memory slices, real code runs, privacy-gated web), outcome typing for payload-level failures, experimental REL self-governance, and default-off control, blackboard and algedonic rows. The SOP Loop preset teaches the difficult-problem method: free association → big goal → decompose into small goals → start with the cheapest, fastest-feedback task; it also mounts the Creator tool surface."
   }
 }

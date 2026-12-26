@@ -63,6 +63,10 @@ T('presets-declared', presets.length === 1 && presets[0].id === 'preset-soploop'
 
 // 展平：group 行的子行也算进来（前缀 group/id）。
 const flatten = (list, prefix = '') => (list || []).flatMap((r) => (r.group ? flatten(r.config, prefix + r.id + '/') : [[prefix + r.id, r]]));
+const soploopFlat = flatten(byId['preset-soploop']?.config?.plugins);
+const personaText = (soploopFlat.find(([id]) => id.split('/').pop() === 'persona')?.[1]?.config?.prefix) || '';
+const methodTerms = ['自由联想', '大目标', '小目标', '成本最低', '反馈最快', '## 经验'];
+T('soploop/difficult-problem-methodology', methodTerms.every((term) => personaText.includes(term)), `terms=${methodTerms.join(',')}`);
 
 // --- 3. 包名可解析 -----------------------------------------------------------------
 const resolveName = (name) => {

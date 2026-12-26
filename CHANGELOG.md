@@ -4,6 +4,17 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.10.0 — embed the difficult-problem methodology in SOP Loop
+
+Adds the user-specified working method to the SOP Loop persona (and documents it in README/README.zh and
+[docs/METHOD.md](docs/METHOD.md)): when facing a hard problem or stalled research, **free-associate
+first** (diverge without premature judgment), then **set a verifiable big goal**, **decompose it into
+small goals/tasks** with cost and feedback-speed labels, and **start with the cheapest/fastest task most
+likely to falsify a wrong assumption**. After each task write results/lessons (including failures) into
+`LAB.md` `## 经验` and loop on evidence. This is prompt-level discipline, not an engine hard gate.
+`test/preset-check.mjs` now asserts the persona contains the method terms. `package.json`/locale metadata
+and READMEs are updated; the only agent preset remains SOP Loop.
+
 ## 0.9.0 — remove Falsify preset, keep SOP Loop
 
 Removes the original prompt-only `preset-falsify` row (from the absorbed

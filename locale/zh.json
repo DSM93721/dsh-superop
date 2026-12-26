@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "sop 确定性工具面与智能体控制插件",
-    "description": "一个 bundle 提供确定性工具与运行时控制：`sop`（精确算术、逻辑判定、引用核对、文件切片、真跑代码、隐私门联网），把 payload 级工具失败包成 ToolOutcomeError 的 outcome typing，实验性 REL 自治理，以及默认关闭的树预算控制、黑板与异常咨询行；保留 SOP Loop 预设，它还挂载创造模式的插件、自省、skill、委派与计划工具面。"
+    "description": "一个 bundle 提供确定性工具与运行时控制：`sop`、payload 失败的 outcome typing、实验性 REL 自治理，以及默认关闭的树预算控制、黑板与异常咨询行。SOP Loop 预设内置难题工作法：先自由联想→立大目标→拆小目标→从成本最低、反馈最快的任务开始，并挂载创造模式的插件、自省、skill、委派与计划工具面。"
   }
 }
