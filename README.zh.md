@@ -1,10 +1,10 @@
 # dsh-superop（`sop`）— DeepSeek Harness 的确定性外置工具面与证伪循环预设（中文说明）
 
-一个 DSH **bundle**，声明六个 Host 插件行与两个 agent 预设：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
+一个 DSH **bundle**，声明六个 Host 插件行与一个 agent 预设：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
 外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），默认启用的
 **outcome typing** 行（把 `sop`、`pwsh`/`bash`/`shell`、`web_fetch` 的 payload 失败标成 `ToolOutcomeError`），
 实验性 **REL-0** 工具（`rel_bind`、`rel_verify`、`rel_status`、`rel_submit`、`rel_metrics`）做 soft 自缚闸门与确定性数字自我镜像，
-以及默认关闭的 `tool-control`、`tool-blackboard`、`tool-algedonic`；两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 挂载内置**创造（Creator）模式**工具面。
+以及默认关闭的 `tool-control`、`tool-blackboard`、`tool-algedonic`；保留 agent 预设 `soploop`（SOP Loop）；0.2.4 起它挂载内置**创造（Creator）模式**工具面。
 全部在**你自己的机器**上、用**你自己的模型**运行：无托管服务、无账号、无遥测上报。
 
 > 英文概览见 [README.md](./README.md)。
@@ -44,7 +44,7 @@ curl -L -o sop.tgz https://codeload.github.com/DSM93721/dsh-superop/tar.gz/refs/
 tar -xzf sop.tgz            # 解出 dsh-superop-main/
 dsh plugin --profile desktop add /绝对路径/dsh-superop-main
 
-# C. 不再需要单独安装：两个 agent 预设（`preset-falsify`、`preset-soploop`）就在本 bundle 的
+# C. 不再需要单独安装：agent 预设 `preset-soploop`（SOP Loop）就在本 bundle 的
 #    cordis.patch.yml 里，装完在会话的模式选择器里直接选。
 ```
 
@@ -62,8 +62,8 @@ Windows：用 `Invoke-WebRequest -Uri … -OutFile sop.tgz` 下载、`tar -xzf s
 ## 验证
 
 ```bash
-dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
-# 应出现三行：tool-superop、preset-falsify、preset-soploop
+dsh --profile desktop --dump-config | grep -E 'superop|soploop'
+# 应出现：tool-superop、tool-rel-0、tool-control、tool-blackboard、tool-algedonic、tool-outcome-typing、preset-soploop
 node bin/sop.mjs --selftest                           # 期望 {"total":154,"pass":137,"fail":0,"skippedNet":17}
 node test/contract.mjs                                # 期望 18/18 PASS
 node test/schema-check.mjs                            # 期望 violations=0
@@ -144,20 +144,18 @@ token 输入/输出/缓存/推理（仅当 provider 报告）、墙钟/步骤/�
 
 `skills/c03a-review/SKILL.md` 由 SOP Loop 的 `skill-filesystem` 挂载，是给**人工或独立 rater** 的只读清单（S/D/G/R/M/O_obs/T；1/0/UNKNOWN+证据）。它不自动评分、不作为闸门；κ=1.00 只在 15 份校准样本（含 10 份构造稿）成立，不外推任意真实论文。可直接阅读或在 SOP Loop 用 `skill` 加载；不要把它变成自评工具。
 
-## 两个 agent 预设
+## Agent 预设
 
-两者都是 `cordis.patch.yml` 里的普通 `@deepseek-ai/dsh-agent-preset` 行。行 id 与预设 id 与被合并掉的原包
-完全一致，因此会话里原有的模式选择无需迁移。
+本 bundle 只声明一个普通 `@deepseek-ai/dsh-agent-preset` 行：`preset-soploop`（SOP Loop）。
 
 | 行 id | 预设 id | 显示名 | 挂载内容 |
 |---|---|---|---|
-| `preset-falsify` | `falsify` | Falsify | 纯提示词证伪循环：fs、search、bash/pwsh、jobs、goal、subagent 一对、web、present、compaction（裁剪 6000/2000/800） |
 | `preset-soploop` | `soploop` | SOP Loop | 同一循环，把 `sop` 当默认判官，加沉默门（DIRECT / THINK / REFUSE / CORRECT），**并等同内置创造模式的全套工具面**：`plugin_manager`、`cordis_inspect`、skill（含 `dsh-doc`）、`present`、`todo_write`、`exit_plan_mode`、`subagent`/`subagent_fork`/`workflow`、`schedule`、compaction（8192/4096/1024） |
 
 `soploop` 与内置 **Creator（创造）** 预设 `cordis` 逐行对齐：行 id、`group`/`isolate`/`disabled` 形状、
 config 键集合都一致（`test/preset-check.mjs` 每次都比对），所以这个模式里的循环可以直接装插件、
-改 DSH 自己，而不只是读。`falsify` 故意保持小工具面：它是每轮消融实验的对照组，
-两边必须有一个只吃提示词，比较才有意义。
+改 DSH 自己，而不只是读。0.9.0 起按用户要求移除了原来的纯提示词 `falsify` 预设；SOP Loop 是本 bundle
+唯一保留的 agent 预设。
 
 循环：`目标 → 假设 → 证伪判据 → 限时实验 → 判定 → 修正假设 → 记录`，直到目标判据被数据满足。
 账本是工作区 `LAB.md`：`## 目标` 一句可验证判据、`## 循环` 每轮一行
@@ -174,7 +172,7 @@ config 键集合都一致（`test/preset-check.mjs` 每次都比对），所以�
 没有证据、未复核或预算不足时只能标「未独立复核」，不能写「已验证」；短小单事实读取不反射式分身，每轮最多一个
 验证分身。这是预设的提示词纪律，不是引擎强制的硬拦截；验证者也不能只读主代理的摘要。
 
-调参位置：**Plugins → Falsify / SOP Loop → compose**，或改 `cordis.patch.yml` 重装。预算那句、账本路径与
+调参位置：**Plugins → SOP Loop → compose**，或改 `cordis.patch.yml` 重装。预算那句、账本路径与
 表头都在 persona 里；要加回某个工具就补一行，例如 `- id: tool-todo` / `name: '@deepseek-ai/dsh-tool-todo'`。
 注意 Web 组合编辑器保存的会按行 id 整段替换 `config.plugins`。
 必填键别漏：`tool-fs-search.sampleOverCapGlobResults`、`tool-todo.allowParallelInProgress`、
@@ -263,12 +261,12 @@ dsh plugin --profile desktop remove @dsm93721/dsh-superop
 rm -rf ~/.dsh/sop          # 一并删除记忆与网络缓存
 ```
 
-移除这个 bundle 会同时带走工具与两个预设。
+移除这个 bundle 会同时带走工具与 SOP Loop 预设。
 
 ## 目录结构
 
 ```
-cordis.patch.yml      # 一个 patch，八行插入：tool-superop、tool-rel-0、tool-control、tool-blackboard、tool-algedonic、tool-outcome-typing、preset-falsify、preset-soploop
+cordis.patch.yml      # 一个 patch，七行插入：tool-superop、tool-rel-0、tool-control、tool-blackboard、tool-algedonic、tool-outcome-typing、preset-soploop
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
 lib/outcome-typing/index.js # 合并进来的根作用域 payload 失败分类器
 lib/rel/*.js          # 实验性 REL-0 工具、soft 承诺账/闸门与数字遥测
@@ -287,9 +285,9 @@ CHANGELOG.md          # 改了什么，以及支撑它的实测数字
 ```
 
 0.2.0 合并前，这里是三个 profile bundle：`@dsm93721/dsh-superop`（工具面）、`@dsm93721/dsh-sop-loop`
-（`soploop` 预设）、`@local/dsh-falsify-mode`（`falsify` 预设）。原三行仍由本包声明，id 与配置保留；
-后续版本增加了 `tool-rel-0`、`tool-control`、`tool-blackboard`、`tool-algedonic`，并在 0.8.0 用
-`tool-outcome-typing` 吸收原独立的 `@local/dsh-outcome-typing` bundle。
+（`soploop` 预设）、`@local/dsh-falsify-mode`（`falsify` 预设）。这些行后来被本包吸收；后续增加了
+`tool-rel-0`、`tool-control`、`tool-blackboard`、`tool-algedonic`，并在 0.8.0 用 `tool-outcome-typing`
+吸收原独立的 `@local/dsh-outcome-typing` bundle。0.9.0 起移除 `preset-falsify`，仅保留 SOP Loop。
 
 - **0.2.1** —— 原 `soploop` 预设的 `tool-fs-search` 行缺 `sampleOverCapGlobResults`（DSH 0.3.0-rc.4 起该键必填、无回退），
   导致选用该预设时组合失败、面板显示「加载失败」；现补 `false`，与内置 standard 预设一致。

@@ -4,6 +4,15 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.9.0 — remove Falsify preset, keep SOP Loop
+
+Removes the original prompt-only `preset-falsify` row (from the absorbed
+`@local/dsh-falsify-mode`) from `cordis.patch.yml` and the bundle docs/metadata. The single remaining
+agent preset is `preset-soploop` / **SOP Loop**, with all Host tool rows unchanged. The desktop profile's
+`agent-preset-registry.selectedDefault` is `standard`, so no profile default points at the removed row.
+The offline preset composition test now asserts the seven remaining inserted rows, the absence of
+`preset-falsify`, and the SOP Loop row/tool surface.
+
 ## 0.8.0 — merge outcome typing into the main bundle
 
 Absorbs `@local/dsh-outcome-typing` 0.1.0 as the default-on Host row `tool-outcome-typing`

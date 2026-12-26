@@ -7,8 +7,8 @@ marks payload-level failures from `sop`, `pwsh`/`bash`/`shell` and `web_fetch` a
 `ToolOutcomeError` results, the experimental **REL-0** self-binding
 and metrics tools, **default-off** `tool-control` tree-budget monitoring, **default-off**
 `tool-algedonic` exception advisories (bounded pre-step digest + ACK), and **default-off**
-`tool-blackboard` claim/notes/complete coordination. Two agent presets (`falsify`, `soploop`) are
-included; `soploop` also mounts the built-in Creator tool surface. Search terms: DSH plugin, DeepSeek
+`tool-blackboard` claim/notes/complete coordination. The **SOP Loop** agent preset (`soploop`) is
+included and also mounts the built-in Creator tool surface. Search terms: DSH plugin, DeepSeek
 Harness, Cordis, algedonic, runtime control, budget alarm, observability, exception monitoring,
 multi-agent, blackboard, falsification loop. Everything runs on **your** machine, with your model; no
 hosted service or account.
@@ -30,7 +30,7 @@ tar -xzf sop.tgz                                   # -> dsh-superop-main/
 dsh plugin --profile desktop add /absolute/path/to/dsh-superop-main
 ```
 
-Restart the app (or use the Plugins panel), then pick **Falsify** or **SOP Loop** in the mode
+Restart the app (or use the Plugins panel), then pick **SOP Loop** in the mode
 selector. Everything below is the detail: **Install**, **Verify**, and the per-op reference.
 
 ## Why
@@ -70,8 +70,8 @@ curl -L -o sop.tgz https://codeload.github.com/DSM93721/dsh-superop/tar.gz/refs/
 tar -xzf sop.tgz            # -> dsh-superop-main/
 dsh plugin --profile desktop add /absolute/path/to/dsh-superop-main
 
-# C. no separate step any more: both agent presets are declared by this bundle's own cordis.patch.yml
-#    (rows `preset-falsify` and `preset-soploop`). Pick them in the session's mode selector.
+# C. the SOP Loop agent preset is declared by this bundle's own cordis.patch.yml
+#    (row `preset-soploop`). Pick it in the session's mode selector.
 
 # D. no `dsh plugin` CLI? edit your profile package.json by hand:
 git clone https://github.com/DSM93721/dsh-superop.git
@@ -91,8 +91,8 @@ Prefer the CLI? Manual equivalent: add to your profile `package.json`
 ## Verify
 
 ```bash
-dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
-# expect rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, tool-algedonic, tool-outcome-typing, preset-falsify, preset-soploop
+dsh --profile desktop --dump-config | grep -E 'superop|soploop'
+# expect rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, tool-algedonic, tool-outcome-typing, preset-soploop
 node bin/sop.mjs --selftest                           # expect: {"total":154,"pass":137,"fail":0,"skippedNet":17}
 node test/contract.mjs                                # expect: 18/18 PASS
 node test/schema-check.mjs                            # expect: violations=0
@@ -186,18 +186,16 @@ The `tool-algedonic` row (`lib/algedonic/index.js`) is an **advisory** runtime e
 
 ## Agent presets
 
-Both presets are ordinary `@deepseek-ai/dsh-agent-preset` rows in `cordis.patch.yml`. Row ids and preset
-ids are unchanged from the packages this bundle absorbed, so existing session selections still resolve.
+The bundle ships one ordinary `@deepseek-ai/dsh-agent-preset` row, `preset-soploop`.
 
 | row id | preset id | roster name | what it mounts |
 |---|---|---|---|
-| `preset-falsify` | `falsify` | Falsify | prompt-only falsification loop: fs, search, bash/pwsh, jobs, goal, subagent pair, web, present, compaction (pruner 6000/2000/800) |
 | `preset-soploop` | `soploop` | SOP Loop | the same loop with `sop` as the default oracle, the silence gate (DIRECT / THINK / REFUSE / CORRECT), **and the full Creator surface**: `plugin_manager`, `cordis_inspect`, skills (`dsh-doc`), `present`, `todo_write`, `exit_plan_mode`, `subagent` / `subagent_fork` / `workflow`, `schedule`, compaction (8192/4096/1024) |
 
 `soploop` is row-for-row aligned with the built-in **Creator** preset (`cordis`) — same rows, same
 `group` / `isolate` / `disabled` shapes — so a loop in that mode can install and change DSH itself,
-not only read it. `falsify` deliberately keeps the smaller surface: it is the control condition in
-every ablation, and one of the two must stay prompt-only for the comparison to mean anything.
+not only read it. Since 0.9.0 the former prompt-only `falsify` preset has been removed at the user's
+request; SOP Loop is the only agent preset shipped in this bundle.
 
 The loop: `goal → hypothesis → refutation test → time-boxed experiment → verdict → revised hypothesis →
 journal`, repeated until the goal's criterion is satisfied by data. The journal is `LAB.md` in the
@@ -222,7 +220,7 @@ or over-budget conclusions must be marked `未独立复核`, never `已验证`; 
 single-fact reads and allow at most one verifier per round. This is prompt-level discipline, not
 deterministic interception; the verifier must not rely only on the lead's summary.
 
-Tune either preset in **Plugins → Falsify / SOP Loop → compose**, or edit `cordis.patch.yml` and
+Tune SOP Loop in **Plugins → SOP Loop → compose**, or edit `cordis.patch.yml` and
 reinstall: the budget sentence lives in the persona, as do the journal path and table columns; bring a
 tool back by adding its row (for example `- id: tool-todo` / `name: '@deepseek-ai/dsh-tool-todo'`).
 A composition saved from the Web editor replaces the whole `config.plugins` list of that row by id.
@@ -323,12 +321,12 @@ dsh plugin --profile desktop remove @dsm93721/dsh-superop
 rm -rf ~/.dsh/sop          # removes memory and web cache
 ```
 
-Removing the bundle takes the tool and both presets with it.
+Removing the bundle takes the tools and the SOP Loop preset with it.
 
 ## Layout
 
 ```
-cordis.patch.yml      # one patch, eight inserted rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, tool-algedonic, tool-outcome-typing, preset-falsify, preset-soploop
+cordis.patch.yml      # one patch, seven inserted rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, tool-algedonic, tool-outcome-typing, preset-soploop
 lib/index.js          # registers the single `sop` tool (zero host imports)
 lib/outcome-typing/index.js # merged root classifier for payload-level tool failures
 lib/rel/*.js          # experimental REL-0 tools, soft commitment ledger/gates and numeric telemetry
@@ -348,10 +346,9 @@ CHANGELOG.md          # what changed, with the measurements behind it
 
 Before the 0.2.0 merge this was three profile bundles: `@dsm93721/dsh-superop` (the tool),
 `@dsm93721/dsh-sop-loop` (the `soploop` preset) and `@local/dsh-falsify-mode` (the `falsify` preset).
-All three original rows still come from this one package, with the same ids and declared configuration;
-the two absorbed packages are no longer registered. Later releases added `tool-rel-0`, `tool-control`,
-`tool-blackboard`, `tool-algedonic`, and (0.8.0) `tool-outcome-typing`, which absorbs the former standalone
-`@local/dsh-outcome-typing` bundle.
+All three original rows were absorbed into this package; later releases added `tool-rel-0`, `tool-control`,
+`tool-blackboard`, `tool-algedonic`, and (0.8.0) `tool-outcome-typing`. As of 0.9.0 the `preset-falsify`
+row is removed and only SOP Loop remains as an agent preset.
 
 - **0.2.1** — the `soploop` preset carried `tool-fs-search` without `sampleOverCapGlobResults`, which is
   required without a fallback since DSH 0.3.0-rc.4, so selecting that preset failed to compose (the
