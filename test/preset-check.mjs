@@ -81,6 +81,8 @@ const finalHandoffTerms = ['最终交接（P48/P49实测回写）', '一句明�
 T('soploop/final-handoff-commitment', finalHandoffTerms.every((term) => personaText.includes(term)), `terms=${finalHandoffTerms.join(',')}`);
 const insufficientEvidenceCommitment = '若证据确实不足，用肯定句明确说“现在不能决定，缺X，需向Y补取”，这也是承诺';
 T('soploop/insufficient-evidence-still-commitment', personaText.includes(insufficientEvidenceCommitment), insufficientEvidenceCommitment);
+const webSearchRuleTerms = ['SOP `web:*` 的 Bing 结果常偏国内', 'GitHub 可先试国内可达路线或缓存/CDN镜像', '内置的 `web_search`/fetch（DeepSeek 自带）', '不要反复打同一个失败域名', '区分来源原文与自己的推断'];
+T('soploop/web-source-routing', webSearchRuleTerms.every((term) => personaText.includes(term)), webSearchRuleTerms.join(','));
 
 // --- 3. 包名可解析 -----------------------------------------------------------------
 const resolveName = (name) => {

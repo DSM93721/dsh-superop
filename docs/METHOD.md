@@ -65,3 +65,14 @@ early in free association, or hiding failed attempts instead of writing them int
     internal reasoning; do not let “cannot guarantee / cannot confirm / please decide” absorb the
     conclusion or push responsibility back to the parent. If evidence truly is insufficient, still commit
     affirmatively: “I cannot decide yet; X is missing and Y must supply it.” That is a commitment too.
+
+## Web source routing / 网络检索分流（0.14.0+）
+
+12. **Do not mistake one search backend for the web.** SOP `web:*` search often returns China-biased or
+    irrelevant results; use it for Chinese-accessible/cached sources, privacy preflight, and fallback,
+    not as the sole search for international literature. Use the runtime's built-in `web_search`
+    (DeepSeek) to discover international papers, official docs and APIs, then verify at the source.
+    GitHub can first be tried through a reachable domestic route or cache/CDN mirror; if that route is
+    unavailable or incomplete, switch immediately to the built-in search/fetch path. Never keep retrying
+    one failing URL or treat an empty result as proof that a source does not exist. Diversify sources and
+    separate what the source says from what we infer.

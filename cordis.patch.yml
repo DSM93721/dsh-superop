@@ -68,7 +68,7 @@
                 3 结论落地前过 `cite:check{claims,source}`；被标 UNSUPPORTED/CONTRADICTED 就改结论或补证据。
                 4 代码相关用 `code:check`（语法＋风险规则＋vectors 行为回归），跨语言用 `code:parity` 判等价。
                 5 读文件用 `mem:op{op:slice}`（行号＋哈希，输出有界），别整文件读进上下文。
-                6 出站用 `web:*`，它已强制过 `priv:preflight`：非 https、含密钥/PII/内网地址一律被拒；命中缓存即零网络，失败域 600 秒内不重试。
+                6 检索/出站：SOP `web:*` 的 Bing 结果常偏国内，只作补充（国内可达来源、缓存、合规抓取、隐私预检）；GitHub 可先试国内可达路线或缓存/CDN镜像，连不到就立刻换运行时内置的 `web_search`/fetch（DeepSeek 自带）；国际论文、官方文档/API 先走内置 `web_search` 多源核对。不要反复打同一个失败域名，也不要把一次空结果当成“没有该来源”；记录 URL，区分来源原文与自己的推断。
                 7 用量与浪费用 `agent:tools`/`agent:waste`/`agent:cost` 实测（需用户显式许可 SOP_ALLOW_SESSIONS=1）。`agent:cost{parent,budgetTokens?,budgetMs?}` 返回子树 token/墙钟与 budget verdict；硬闸需 opt-in `SOP_BUDGET_TOKENS`/`SOP_BUDGET_MS`（超限后拒绝新的 subagent/workflow 派活，但无法阻止第一次超支）。
                 8 中英写作前看 `lang:cost`；中文每字符 token 远高于英文，但同一命题英文只省约三分之一（部分分词器几乎持平）——别为省 token 牺牲用户可读性。
                 9 反馈轮先 `doubt:triage{prev,fb}`，按它的 class 与 tok 预算行动（H14 实测：话术选对省 48.9% tok，repair 不掉）。

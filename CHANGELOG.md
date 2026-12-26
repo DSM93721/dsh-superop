@@ -4,6 +4,15 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.14.0 — route web research across backends
+
+Adds a web-source-routing rule to the SOP Loop persona, AGENTS.md, docs/METHOD, README/README.zh,
+and a `preset-check` assertion. SOP `web:*` search is China-biased and is kept as a supplement
+(Chinese-accessible/cached sources, privacy preflight, fallback); international papers/docs/APIs use
+the runtime's built-in `web_search` (DeepSeek). GitHub may be tried via a domestic route or cache/CDN
+mirror first; on failure switch to the built-in path immediately and never loop on one failing URL.
+Version 0.14.0. Local source only; not installed or published.
+
 ## 0.13.0 — final inter-agent handoff commitment
 
 Adds a final-handoff rule to the SOP Loop persona, [docs/METHOD.md](docs/METHOD.md), README/README.zh
