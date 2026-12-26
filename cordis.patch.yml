@@ -1,6 +1,6 @@
 # dsh-superop —— 单一 bundle：确定性工具面 `sop` + 两套证伪循环预设。
-# 合并自原来的三个插件包：@dsm93721/dsh-superop（工具面）、@dsm93721/dsh-sop-loop（soploop 预设）、
-# @local/dsh-falsify-mode（falsify 预设）。行的 id 与预设 id 全部保持原样，
+# 合并自原来的插件包：@dsm93721/dsh-superop（工具面）、@dsm93721/dsh-sop-loop（soploop 预设）、
+# @local/dsh-falsify-mode（falsify 预设）与 @local/dsh-outcome-typing（0.8.0 起并入 tool-outcome-typing 行）。行的 id 与预设 id 全部保持原样，
 # 因此 profile 里已有的选择（agent-preset-registry.selectedDefault: falsify）与插件行配置无需迁移。
 # 装载：dsh plugin --profile desktop add ./dsh-superop
 # 注意：Web 组合编辑器保存的覆盖会按行 id 替换整段 config.plugins。
@@ -31,6 +31,11 @@
       name: './lib/algedonic/index.js'
       config:
         enabled: false
+
+    # 1f) Outcome typing（默认启用）：把成功派发但 payload 失败的 web_fetch/pwsh/sop 结果
+    # 包成与抛异常工具相同的 ToolOutcomeError 信封，保留原模型可见内容。
+    - id: tool-outcome-typing
+      name: './lib/outcome-typing/index.js'
 
     # 2) 预设 `falsify`：纯提示词证伪循环，不依赖 sop —— 原 @local/dsh-falsify-mode
     - id: preset-falsify

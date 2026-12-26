@@ -4,6 +4,25 @@ Plain-language notes on what changed and **what was actually measured**. Numbers
 runs on this machine against a Qwen-compatible chat-completions gateway (model `qwen3.8-flash`);
 they are not vendor claims. Reproduce them with `test/effort-battery.mjs`.
 
+## 0.8.0 — merge outcome typing into the main bundle
+
+Absorbs `@local/dsh-outcome-typing` 0.1.0 as the default-on Host row `tool-outcome-typing`
+(`lib/outcome-typing/index.js`). The root `tools/post-execute` listener classifies structured
+payload-level failures — `web_fetch` HTTP >=400 (429 separately), foreground `pwsh`/`bash`/`shell`
+non-zero exit or timeout, and failed `sop` batch entries — and returns DSH's typed `ToolOutcomeError`
+envelope (`OUTCOME_<KIND>`, `outcome_kind(s)`, `reason`, plus `status_code`/`exit_code` when applicable)
+while leaving model-visible content unchanged. It does not retry, delay, or alter tool behaviour.
+The standalone bundle is disabled in the desktop profile so only this row listens.
+
+Measured at merge: `test/outcome-typing.test.mjs` passes (classification, mixed sop batch, pass-through,
+listener wiring); `test/contract.mjs` 18/18 PASS; `test/schema-check.mjs` violations=0.
+Live profile check: after disabling the standalone bundle and recomposing, `cordis_inspect` listed only
+`include:tool-outcome-typing` at `dsh-superop/lib/outcome-typing/index.js`. A fresh subagent session
+(`ea1bb56e-95f7-4529-a2d6-2671bf555df5`) called `pwsh` with `exit 7`; its raw `tool/result` had
+`isError=true`, `error.name="ToolOutcomeError"`, `code="OUTCOME_LOCAL_TOOL_ERROR"`, `outcome_kind=
+"local-tool-error"`, `exit_code=7`, while model-visible text stayed `(no output)\n[exit code: 7]`.
+Evidence: [test/evidence/outcome-typing-live-0.8.0.json](test/evidence/outcome-typing-live-0.8.0.json).
+
 ## 0.7.0 — default-off algedonic exception advisory row
 
 Adds a new **default-disabled** Host row, `tool-algedonic` (`lib/algedonic/index.js`), translating the

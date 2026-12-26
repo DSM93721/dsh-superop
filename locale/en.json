@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Sop tool surface and falsification presets",
-    "description": "One bundle with three plugin rows: the `sop` tool (deterministic math, logic proofs, citation audits, memory slices, real code runs, privacy-gated web) plus two agent presets — Falsify, a prompt-only hypothesis → refutation → timed experiment loop, and SOP Loop, the same loop that routes every number, verdict and citation through `sop` and also mounts the Creator tool surface (plugin install, runtime inspection, skills, delegation, plan mode)."
+    "title": "Sop deterministic tool surface and agent control plugins",
+    "description": "One bundle for deterministic tools and runtime control: `sop` (math, logic proofs, citation audits, memory slices, real code runs, privacy-gated web), outcome typing that wraps payload-level tool failures as ToolOutcomeError, experimental REL self-governance, and default-off control, blackboard and algedonic advisory rows. Includes Falsify and SOP Loop agent presets; SOP Loop also mounts the Creator tool surface."
   }
 }

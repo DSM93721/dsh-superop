@@ -1,9 +1,10 @@
 # dsh-superop（`sop`）— DeepSeek Harness 的确定性外置工具面与证伪循环预设（中文说明）
 
-一个 DSH **bundle**，声明六个插件行：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
-外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），
-外加实验性 **REL-0** 工具（`rel_bind`、`rel_verify`、`rel_status`、`rel_submit`、`rel_metrics`）做 soft 自缚闸门与确定性数字自我镜像；
-以及两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 挂载内置**创造（Creator）模式**工具面。
+一个 DSH **bundle**，声明六个 Host 插件行与两个 agent 预设：工具 `sop`（约 29 个操作：高精度算术、命题逻辑判定、引用抗幻觉核对、
+外置记忆、真实代码执行、中英 token 成本、带隐私守门的网络抓取、账本写入、自身工具调用遥测），默认启用的
+**outcome typing** 行（把 `sop`、`pwsh`/`bash`/`shell`、`web_fetch` 的 payload 失败标成 `ToolOutcomeError`），
+实验性 **REL-0** 工具（`rel_bind`、`rel_verify`、`rel_status`、`rel_submit`、`rel_metrics`）做 soft 自缚闸门与确定性数字自我镜像，
+以及默认关闭的 `tool-control`、`tool-blackboard`、`tool-algedonic`；两个 agent 预设 `falsify` 与 `soploop`；0.2.4 起 `soploop` 挂载内置**创造（Creator）模式**工具面。
 全部在**你自己的机器**上、用**你自己的模型**运行：无托管服务、无账号、无遥测上报。
 
 > 英文概览见 [README.md](./README.md)。
@@ -66,6 +67,7 @@ dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
 node bin/sop.mjs --selftest                           # 期望 {"total":154,"pass":137,"fail":0,"skippedNet":17}
 node test/contract.mjs                                # 期望 18/18 PASS
 node test/schema-check.mjs                            # 期望 violations=0
+node test/outcome-typing.test.mjs                     # 合并后的分类器与监听器接线
 # 预设组合体检：要能读 app.asar 的运行时，普通 node 读不了
 #   bash:       ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" test/preset-check.mjs
 #   powershell: $env:ELECTRON_RUN_AS_NODE=1; Start-Process -FilePath "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe" `
@@ -98,6 +100,15 @@ REL 行在未使用 REL 工具或承诺前保持惰性，现有 `sop` 调用不�
 | `sop:selftest` | 跑整套自测（共 154 项，137 项离线跑；其余由环境变量门控） | 否 | 否 |
 
 批量：`{"jobs":[{"op":...,"args":{...}}, ...]}` —— 一次调用多操作，逐项返回 `ok`/`err`，只读操作并发执行。
+
+### Outcome typing：payload 失败的信封分类（0.8.0+，默认启用）
+
+根作用域的 `tool-outcome-typing` 行（`lib/outcome-typing/index.js`）取代原来独立的
+`@local/dsh-outcome-typing` bundle。它读取工具的结构化 payload，而不是正则显示文本：
+`web_fetch` HTTP ≥400（429 单独为 `rate-limit`）、前台 `pwsh`/`bash`/`shell` 非零退出或超时、`sop` 任意 `ok:false` 条目。
+分类后保留原模型可见内容不变，但包成 `ToolOutcomeError`：`message.isError=true`、`error.code="OUTCOME_<KIND>"`、
+`outcome_kind`/`outcome_kinds`/`reason`（适用时加 `status_code` 或 `exit_code`）。它不重试、不等待、不改内容；
+下游行为是否改善需另测。详见 [docs/OUTCOME-TYPING.md](docs/OUTCOME-TYPING.md)。
 
 ### 实验性 REL-0：自缚闸门与数字自我镜像（0.3.0+）
 
@@ -257,25 +268,28 @@ rm -rf ~/.dsh/sop          # 一并删除记忆与网络缓存
 ## 目录结构
 
 ```
-cordis.patch.yml      # 一个 patch，六行插入：tool-superop、tool-rel-0、tool-control、tool-blackboard、preset-falsify、preset-soploop
+cordis.patch.yml      # 一个 patch，八行插入：tool-superop、tool-rel-0、tool-control、tool-blackboard、tool-algedonic、tool-outcome-typing、preset-falsify、preset-soploop
 lib/index.js          # 注册唯一的 sop 工具（不 import 宿主包）
+lib/outcome-typing/index.js # 合并进来的根作用域 payload 失败分类器
 lib/rel/*.js          # 实验性 REL-0 工具、soft 承诺账/闸门与数字遥测
 lib/control/*.js      # 默认关闭的实验性控制行（加固的 C04b 树预算监控）
 lib/blackboard/*.js   # 默认关闭的实验性文件黑板行（claim/notes/complete）
+lib/algedonic/*.js    # 默认关闭的实验性异常咨询行
 skills/c03a-review/SKILL.md  # 只读人工/独立 rater 清单
 engine/*.mjs          # math/logic/cite/mem/code/priv/web/lang/sum/silence/telemetry/api
 bin/sop.mjs           # 离线 CLI：--selftest / --batch / 单发
 test/                 # 契约、schema 子集校验、预设组合体检 preset-check、裁剪校验、会话审计 session-check、思考电池 effort-battery、夹具
 locale/{en,zh}.json   # Plugins 面板显示的 bundle 标题与说明
 icon.svg              # bundle 图标
-docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md、CONTROL.md、BLACKBOARD.md
+docs/                 # PRIVACY.md、NOISE.md、EFFORT（含中文版）、REL-0.md、CONTROL.md、BLACKBOARD.md、ALGEDONIC.md、OUTCOME-TYPING.md
 CHANGELOG.md          # 改了什么，以及支撑它的实测数字
 .gitignore            # engine/mem.json 是本机运行态，永不入库
 ```
 
 0.2.0 合并前，这里是三个 profile bundle：`@dsm93721/dsh-superop`（工具面）、`@dsm93721/dsh-sop-loop`
-（`soploop` 预设）、`@local/dsh-falsify-mode`（`falsify` 预设）。原三行由本包声明，id 与配置逐字未变；
-0.3.0 新增第四行实验性 `tool-rel-0`。被合并掉的两个包已从 profile 中移除注册。
+（`soploop` 预设）、`@local/dsh-falsify-mode`（`falsify` 预设）。原三行仍由本包声明，id 与配置保留；
+后续版本增加了 `tool-rel-0`、`tool-control`、`tool-blackboard`、`tool-algedonic`，并在 0.8.0 用
+`tool-outcome-typing` 吸收原独立的 `@local/dsh-outcome-typing` bundle。
 
 - **0.2.1** —— 原 `soploop` 预设的 `tool-fs-search` 行缺 `sampleOverCapGlobResults`（DSH 0.3.0-rc.4 起该键必填、无回退），
   导致选用该预设时组合失败、面板显示「加载失败」；现补 `false`，与内置 standard 预设一致。

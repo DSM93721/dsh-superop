@@ -1,0 +1,27 @@
+{
+  "verified_at_utc": "2026-12-26T03:04:04Z",
+  "bundle": "@dsm93721/dsh-superop@0.8.0",
+  "row": "include:tool-outcome-typing",
+  "fresh_session": "ea1bb56e-95f7-4529-a2d6-2671bf555df5",
+  "probe": {
+    "tool": "pwsh",
+    "command": "exit 7"
+  },
+  "tool_result": {
+    "isError": true,
+    "error": {
+      "name": "ToolOutcomeError",
+      "code": "OUTCOME_LOCAL_TOOL_ERROR",
+      "outcome_kind": "local-tool-error",
+      "outcome_kinds": ["local-tool-error"],
+      "reason": "exit code 7",
+      "exit_code": 7
+    },
+    "model_visible_text": "(no output)\n[exit code: 7]"
+  },
+  "notes": [
+    "Fresh subagent was used because the running desktop profile is managed by Electron and cannot be launched through dsh CLI.",
+    "The child reported seeing the unchanged text, not a rendered error name; the typed envelope is in tool/result metadata.",
+    "cordis_inspect listed only include:tool-outcome-typing at .../dsh-superop/lib/outcome-typing/index.js after the standalone bundle was disabled."
+  ]
+}

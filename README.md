@@ -2,7 +2,9 @@
 
 One DSH **bundle** for deterministic tooling, runtime control, and agent observability. It exposes the
 `sop` tool (~29 operations: exact math, formal logic checks, citation audits, memory, code execution,
-language/token cost, privacy-gated web, ledgers, and telemetry), the experimental **REL-0** self-binding
+language/token cost, privacy-gated web, ledgers, and telemetry), a default-on **outcome typing** row that
+marks payload-level failures from `sop`, `pwsh`/`bash`/`shell` and `web_fetch` as typed
+`ToolOutcomeError` results, the experimental **REL-0** self-binding
 and metrics tools, **default-off** `tool-control` tree-budget monitoring, **default-off**
 `tool-algedonic` exception advisories (bounded pre-step digest + ACK), and **default-off**
 `tool-blackboard` claim/notes/complete coordination. Two agent presets (`falsify`, `soploop`) are
@@ -90,10 +92,11 @@ Prefer the CLI? Manual equivalent: add to your profile `package.json`
 
 ```bash
 dsh --profile desktop --dump-config | grep -E 'superop|falsify|soploop'
-# expect rows: tool-superop, preset-falsify, preset-soploop
+# expect rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, tool-algedonic, tool-outcome-typing, preset-falsify, preset-soploop
 node bin/sop.mjs --selftest                           # expect: {"total":154,"pass":137,"fail":0,"skippedNet":17}
 node test/contract.mjs                                # expect: 18/18 PASS
 node test/schema-check.mjs                            # expect: violations=0
+node test/outcome-typing.test.mjs                     # merged outcome classifier + listener wiring
 # Preset composition check — needs an asar-capable runtime, plain node cannot read app.asar:
 #   bash:       ELECTRON_RUN_AS_NODE=1 "$DSH_NODE_EXECUTABLE" test/preset-check.mjs
 #   powershell: $env:ELECTRON_RUN_AS_NODE=1; Start-Process -FilePath "$env:LOCALAPPDATA\Programs\DeepSeek Harness\DeepSeek Harness.exe" `
@@ -127,6 +130,17 @@ is used; existing `sop` calls do not go through its gate.
 | `sop:selftest` | run the whole suite (137 offline checks of 154; the rest gated behind env flags) | no | no |
 
 Batch: `{"jobs":[{"op":...,"args":{...}}, ...]}` — one call, per-item `ok`/`err`, read-only jobs run concurrently.
+
+### Outcome typing: typed payload failures (0.8.0+, enabled by default)
+
+The root row `tool-outcome-typing` (`lib/outcome-typing/index.js`) replaces the former standalone
+`@local/dsh-outcome-typing` bundle. It classifies structured payload failures without regexing display
+text: `web_fetch` HTTP >=400 (429 separately), foreground `pwsh`/`bash`/`shell` non-zero exit or timeout,
+and any failed `sop` entry. The result keeps the original model-visible content but gains
+`message.isError=true`, `error.name="ToolOutcomeError"`, `error.code="OUTCOME_<KIND>"` and
+`outcome_kind`/`outcome_kinds`/`reason` (plus `status_code` or `exit_code` when applicable). It does not
+retry, back off, or change tool content; behavioural effects are measured separately. Details and limits:
+[docs/OUTCOME-TYPING.md](docs/OUTCOME-TYPING.md).
 
 ### Experimental REL-0: self-binding gates + numeric self-mirror (0.3.0+)
 
@@ -314,27 +328,30 @@ Removing the bundle takes the tool and both presets with it.
 ## Layout
 
 ```
-cordis.patch.yml      # one patch, six inserted rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, preset-falsify, preset-soploop
+cordis.patch.yml      # one patch, eight inserted rows: tool-superop, tool-rel-0, tool-control, tool-blackboard, tool-algedonic, tool-outcome-typing, preset-falsify, preset-soploop
 lib/index.js          # registers the single `sop` tool (zero host imports)
+lib/outcome-typing/index.js # merged root classifier for payload-level tool failures
 lib/rel/*.js          # experimental REL-0 tools, soft commitment ledger/gates and numeric telemetry
 lib/control/*.js      # default-off experimental control row (hardened C04b tree-budget monitor)
 lib/blackboard/*.js   # default-off experimental file blackboard row (claim/notes/complete)
+lib/algedonic/*.js    # default-off experimental advisory row
 skills/c03a-review/SKILL.md  # read-only manual/independent-rater checklist
 engine/*.mjs          # math, logic, cite, mem, code, priv, web, lang, sum, silence, telemetry, api
 bin/sop.mjs           # offline CLI: --selftest / --batch / one-shot ops
 test/                 # contract, schema subset check, preset composition check, prune check, session-check, effort-battery, fixtures
 locale/{en,zh}.json   # bundle title and description for Plugin Manager
 icon.svg              # bundle icon
-docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md, CONTROL.md, BLACKBOARD.md
+docs/                 # PRIVACY.md, NOISE.md, EFFORT.md (+ .zh.md), REL-0.md, CONTROL.md, BLACKBOARD.md, ALGEDONIC.md, OUTCOME-TYPING.md
 CHANGELOG.md          # what changed, with the measurements behind it
 .gitignore            # engine/mem.json (local runtime state) is never committed
 ```
 
 Before the 0.2.0 merge this was three profile bundles: `@dsm93721/dsh-superop` (the tool),
 `@dsm93721/dsh-sop-loop` (the `soploop` preset) and `@local/dsh-falsify-mode` (the `falsify` preset).
-All three original rows now come from this one package, with the same ids and the same declared
-configuration; the two absorbed packages are no longer registered in the profile. 0.3.0 adds the fourth
-experimental `tool-rel-0` row described above.
+All three original rows still come from this one package, with the same ids and declared configuration;
+the two absorbed packages are no longer registered. Later releases added `tool-rel-0`, `tool-control`,
+`tool-blackboard`, `tool-algedonic`, and (0.8.0) `tool-outcome-typing`, which absorbs the former standalone
+`@local/dsh-outcome-typing` bundle.
 
 - **0.2.1** — the `soploop` preset carried `tool-fs-search` without `sampleOverCapGlobResults`, which is
   required without a fallback since DSH 0.3.0-rc.4, so selecting that preset failed to compose (the

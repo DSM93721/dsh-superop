@@ -1,9 +1,9 @@
 {
   "name": "@dsm93721/dsh-superop",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "license": "MIT",
-  "description": "DeepSeek Harness (DSH) / Cordis plugin bundle: deterministic sop tool, REL self-governance, default-off tree-budget control, algedonic exception advisories, file blackboard coordination, and falsification-loop presets. Bilingual docs with explicit boundaries.",
+  "description": "DeepSeek Harness (DSH) / Cordis plugin bundle: deterministic sop tool, root outcome typing for payload-level tool failures, REL self-governance, default-off tree-budget control, algedonic exception advisories, file blackboard coordination, and falsification-loop presets. Bilingual docs with explicit boundaries.",
   "keywords": [
     "dsh",
     "cordis",
@@ -23,11 +23,14 @@
     "runtime-control",
     "multi-agent",
     "blackboard",
-    "cybernetics"
+    "cybernetics",
+    "outcome-typing",
+    "tool-error"
   ],
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./outcome-typing": "./lib/outcome-typing/index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
